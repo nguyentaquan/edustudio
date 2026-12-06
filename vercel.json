@@ -23,6 +23,7 @@
   "routes": [
     { "src": "/sw.js", "dest": "/sw.js", "headers": { "cache-control": "no-cache" } },
     { "src": "/manifest.json", "dest": "/manifest.json" },
+    { "src": "/labs/(.*)", "dest": "/labs/$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

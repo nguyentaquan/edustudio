@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDSTO Slide — Bài 16: Đường Trung Bình Của Tam Giác (Tiết mẫu NCBH Toán 8A1)</title>
+<style>
+  :root {
+    --bg: #071224;
+    --slide-bg: #0b1b34;
+    --card: #12284a;
+    --card-soft: rgba(18, 40, 74, 0.88);
+    --border: rgba(125, 211, 252, 0.28);
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --green: #4ade80;
+    --green-dark: #15803d;
+    --red: #f87171;
+    --purple: #c084fc;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #040b16;
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* 16:9 Stage Viewport */
+  .stage-outer {
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #0f2444 0%, #050c19 100%);
+    position: relative;
+  }
+  .slide-deck {
+    width: 1280px; height: 720px;
+    position: relative;
+    background: linear-gradient(150deg, #0b1b34 0%, #0f2446 60%, #09172e 100%);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.72), 0 0 0 1.5px rgba(56,189,248,0.28);
+    border-radius: 10px;
+    overflow: hidden;
+    transform-origin: center center;
+  }
+
+  /* Individual Slides */
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 22px 34px 48px 34px;
+    background: linear-gradient(150deg, #0b1b34 0%, #10264a 55%, #09172e 100%);
+  }
+  .slide.active { display: flex; }
+
+  /* Slide Header */
+  .s-header {
+    display: flex; align-items: center; gap: 14px;
+    border-bottom: 2px solid rgba(56,189,248,0.45);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .s-badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0b1628;
+    font-weight: 900;
+    font-size: 15px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+    box-shadow: 0 3px 10px rgba(245,158,11,0.35);
+  }
+  .s-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fde68a;
+    line-height: 1.2;
+    letter-spacing: 0.2px;
+    flex: 1;
+  }
+  .s-edsto-tag {
+    background: rgba(14,165,233,0.18);
+    border: 1px solid rgba(56,189,248,0.5);
+    color: #7dd3fc;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Slide Body Layouts */
+  .s-body {
+    flex: 1;
+    display: flex;
+    gap: 22px;
+    min-height: 0;
+  }
+  .s-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .s-col-1 { flex: 1; }
+  .s-col-12 { flex: 1.18; }
+  .s-col-09 { flex: 0.92; }
+
+  /* Slide Footer */
+  .s-footer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 34px;
+    background: rgba(5, 13, 27, 0.85);
+    border-top: 1px solid rgba(148,163,184,0.22);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    font-size: 13px; color: #94a3b8;
+  }
+
+  /* Click-Reveal Steps (Chalk-by-Chalk Animation) */
+  [data-step] {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    pointer-events: none;
+  }
+  [data-step].shown {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  svg [data-svg-step] {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  svg [data-svg-step].shown {
+    opacity: 1;
+  }
+
+  /* Cards & Boxes */
+  .box {
+    background: var(--card-soft);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 18px;
+    font-size: 20px;
+    line-height: 1.45;
+  }
+  .box-gold {
+    background: linear-gradient(135deg, rgba(251,191,36,0.16), rgba(217,119,6,0.12));
+    border: 2px solid var(--gold);
+  }
+  .box-green {
+    background: linear-gradient(135deg, rgba(34,197,94,0.16), rgba(21,128,61,0.14));
+    border: 2px solid var(--green);
+  }
+  .box-cyan {
+    background: linear-gradient(135deg, rgba(56,189,248,0.16), rgba(2,132,199,0.12));
+    border: 2px solid var(--accent);
+  }
+  .box-purple {
+    background: linear-gradient(135deg, rgba(192,132,252,0.16), rgba(126,34,206,0.12));
+    border: 2px solid var(--purple);
+  }
+  .box-red {
+    background: linear-gradient(135deg, rgba(239,68,68,0.16), rgba(153,27,27,0.16));
+    border: 2px solid var(--red);
+  }
+  .fig-card {
+    background: #081529;
+    border: 2px solid rgba(56,189,248,0.35);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .fig-card svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+
+  /* Embedded Action Button to Launch 4-Tab Simulation right inside Presentation */
+  .lab-launch-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #ffffff;
+    border: 2px solid #7dd3fc;
+    border-radius: 12px;
+    padding: 11px 18px;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(14,165,233,0.42);
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .lab-launch-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .lab-launch-btn.bvmt { background: linear-gradient(135deg, #16a34a, #059669); border-color: #86efac; box-shadow: 0 6px 20px rgba(22,163,74,0.42); }
+  .lab-launch-btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #fde68a; color: #0b1628; box-shadow: 0 6px 20px rgba(245,158,11,0.42); }
+
+  /* Title Slide (S01) & Thanks Slide (S14) */
+  .hero-slide {
+    align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(circle at 20% 20%, rgba(56,189,248,0.18), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(251,191,36,0.15), transparent 45%),
+                linear-gradient(145deg, #071429 0%, #0f284e 50%, #071429 100%);
+  }
+  .hero-school { font-size: 22px; font-weight: 800; color: #7dd3fc; letter-spacing: 1.5px; margin-bottom: 10px; }
+  .hero-pill {
+    display: inline-block;
+    background: linear-gradient(90deg, rgba(251,191,36,0.2), rgba(245,158,11,0.32));
+    border: 2px solid var(--gold);
+    color: #fde68a;
+    font-size: 20px; font-weight: 800;
+    padding: 8px 26px; border-radius: 999px;
+    margin-bottom: 26px;
+  }
+  .hero-chapter { font-size: 26px; font-weight: 700; color: #e2e8f0; margin-bottom: 10px; }
+  .hero-title {
+    font-size: 50px; font-weight: 900; color: #fbbf24;
+    text-shadow: 0 4px 20px rgba(251,191,36,0.35);
+    line-height: 1.18; margin-bottom: 30px;
+  }
+  .hero-meta {
+    background: rgba(15, 36, 70, 0.85);
+    border: 1.5px solid rgba(56,189,248,0.45);
+    border-radius: 16px;
+    padding: 18px 38px;
+    font-size: 21px; line-height: 1.75; color: #f1f5f9;
+  }
+
+  /* Trap Game 2x2 Grid (S04) */
+  .grid-2x2 {
+    flex: 1;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 14px; min-height: 0;
+  }
+  .trap-card {
+    background: #0b1c36;
+    border: 2px solid rgba(148,163,184,0.32);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 14px;
+    min-height: 0;
+  }
+  .trap-fig { width: 225px; height: 100%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .trap-info { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .trap-ans { padding: 10px 12px; border-radius: 10px; font-size: 18px; line-height: 1.38; font-weight: 700; }
+  .trap-ans.ok { background: rgba(34,197,94,0.2); border: 2px solid #4ade80; color: #bbf7d0; }
+  .trap-ans.no { background: rgba(239,68,68,0.2); border: 2px solid #f87171; color: #fecaca; }
+
+  /* Quiz Cards (S09, S10) */
+  .quiz-split { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; min-height: 0; }
+  .quiz-panel {
+    background: var(--card-soft);
+    border: 2px solid rgba(56,189,248,0.35);
+    border-radius: 16px;
+    padding: 16px 20px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .quiz-q { font-size: 20px; font-weight: 800; color: #fde68a; line-height: 1.38; }
+  .quiz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 19px; color: #f8fafc; }
+  .quiz-opt { background: rgba(7,18,36,0.75); border: 1.5px solid rgba(148,163,184,0.35); border-radius: 10px; padding: 8px 12px; font-weight: 700; }
+  .quiz-ans { background: rgba(22,163,74,0.22); border: 2px solid #4ade80; border-radius: 12px; padding: 10px 14px; font-size: 18px; color: #dcfce7; line-height: 1.38; font-weight: 700; }
+
+  /* Floating Presenter HUD */
+  .hud-bar {
+    position: fixed;
+    bottom: 12px; right: 16px;
+    z-index: 80;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(7, 18, 36, 0.9);
+    border: 1px solid rgba(56,189,248,0.45);
+    border-radius: 999px;
+    padding: 5px 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    backdrop-filter: blur(8px);
+  }
+  .hud-btn {
+    background: rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .hud-btn:hover { background: rgba(56,189,248,0.28); color: #fff; border-color: #7dd3fc; }
+  .hud-btn.lab { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: #7dd3fc; }
+  .hud-counter { font-size: 13px; font-weight: 800; color: #fde68a; padding: 0 6px; white-space: nowrap; }
+
+  /* Slide Overview Drawer */
+  .overview-modal {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(4, 11, 22, 0.92);
+    display: none; flex-direction: column;
+    padding: 22px 28px;
+  }
+  .overview-modal.open { display: flex; }
+  .overview-grid {
+    flex: 1; overflow-y: auto;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px; margin-top: 14px;
+  }
+  .ov-item {
+    background: #102444; border: 1.5px solid rgba(56,189,248,0.3);
+    border-radius: 12px; padding: 12px 14px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ov-item:hover { border-color: #fbbf24; background: #16325e; }
+  .ov-item.current { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,0.45); }
+
+  /* Embedded 4-Tab Lab Drawer (No Alt+Tab!) */
+  .sim-drawer {
+    position: fixed; inset: 0; z-index: 150;
+    background: #071224;
+    display: none; flex-direction: column;
+  }
+  .sim-drawer.open { display: flex; }
+  .sim-drawer iframe { flex: 1; width: 100%; border: none; background: #0b1628; }
+
+  /* Inline formula styling */
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin: 0 3px; font-size: 0.92em; }
+  .frac .num { border-bottom: 2px solid currentColor; padding: 0 3px 2px; }
+  .frac .den { padding: 2px 3px 0; }
+  .hl-gold { color: #fde68a; font-weight: 800; }
+  .hl-cyan { color: #38bdf8; font-weight: 800; }
+  .hl-green { color: #4ade80; font-weight: 800; }
+  .hl-purple { color: #d8b4fe; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="stage-outer" id="stageOuter">
+  <div class="slide-deck" id="slideDeck">
+
+    <!-- ===================== SLIDE 01 ===================== -->
+    <section class="slide hero-slide active" data-title="Trang bìa: Bài 16 Đường trung bình của tam giác">
+      <div class="hero-school">TRƯỜNG THCS BÁN TRÚ CANH THUẬN — TỔ TỰ NHIÊN</div>
+      <div class="hero-pill">SINH HOẠT CHUYÊN MÔN THEO NGHIÊN CỨU BÀI HỌC (NCBH)</div>
+      <div class="hero-chapter">CHƯƠNG IV: ĐỊNH LÍ THALÈS</div>
+      <div class="hero-title">BÀI 16: ĐƯỜNG TRUNG BÌNH CỦA TAM GIÁC</div>
+      <div class="hero-meta">
+        <div>Môn học: <b>Toán 8 (KNTT)</b> &nbsp;•&nbsp; Tiết PPCT: <b>53 (Tuần 14)</b></div>
+        <div>Lớp thực hiện: <b>Lớp 8A1 (6 nhóm)</b> &nbsp;•&nbsp; Ngày <b>07/12/2026</b></div>
+        <div>Giáo viên thực hiện: <b style="color:#fde68a;">Nguyễn Tá Quan</b></div>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:12px;">
+        <button class="lab-launch-btn" onclick="event.stopPropagation(); openSimDrawer('lab')">📐 Mở sẵn Mô phỏng 4 Tab (EDSTO)</button>
+        <button class="lab-launch-btn gold" onclick="event.stopPropagation(); nextStep()">▶ Bắt đầu Tiết dạy (Click / →)</button>
+      </div>
+      <div class="s-footer">
+        <span>Hệ sinh thái Giáo dục số EDSTO • Trường THCS Bán trú Canh Thuận</span>
+        <span>Trang 1/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 02 ===================== -->
+    <section class="slide" data-title="HĐ 1: Mở đầu — Đo hồ nước & Giữ cây xanh (BVMT)">
+      <div class="s-header">
+        <span class="s-badge">HĐ 1 (5 phút)</span>
+        <div class="s-title">MỞ ĐẦU: ĐO HỒ NƯỚC – GIỮ RỪNG CÂY XANH (BVMT)</div>
+        <span class="s-edsto-tag">CLICK TỪNG BƯỚC</span>
+      </div>
+      <div class="s-body">
+        <div class="fig-card s-col-12">
+          <svg viewBox="0 0 640 480">
+            <defs>
+              <linearGradient id="landG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#143224"/><stop offset="100%" stop-color="#1b4332"/></linearGradient>
+              <radialGradient id="lakeG" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="70%" stop-color="#0284c7"/><stop offset="100%" stop-color="#075985"/></radialGradient>
+            </defs>
+            <rect x="0" y="0" width="640" height="480" rx="14" fill="url(#landG)"/>
+            <!-- Lake & Trees always visible -->
+            <ellipse cx="320" cy="378" rx="168" ry="66" fill="url(#lakeG)" stroke="#7dd3fc" stroke-width="3"/>
+            <text x="320" y="384" text-anchor="middle" fill="#e0f2fe" font-size="18" font-weight="800">HỒ NƯỚC &amp; CỤM CÂY XANH</text>
+            <!-- Trees -->
+            <g transform="translate(178,318)"><rect x="-4" y="0" width="8" height="20" fill="#78350f"/><circle cx="0" cy="-6" r="18" fill="#15803d"/><circle cx="-8" cy="-10" r="12" fill="#22c55e"/><circle cx="8" cy="-8" r="11" fill="#22c55e"/></g>
+            <g transform="translate(462,320)"><rect x="-4" y="0" width="8" height="20" fill="#78350f"/><circle cx="0" cy="-6" r="18" fill="#15803d"/><circle cx="-7" cy="-11" r="12" fill="#22c55e"/><circle cx="8" cy="-8" r="11" fill="#22c55e"/></g>
+            <g transform="translate(278,302)"><rect x="-3" y="0" width="6" height="16" fill="#78350f"/><circle cx="0" cy="-5" r="15" fill="#16a34a"/><circle cx="7" cy="-8" r="10" fill="#4ade80"/></g>
+            <g transform="translate(376,304)"><rect x="-3" y="0" width="6" height="16" fill="#78350f"/><circle cx="0" cy="-5" r="15" fill="#16a34a"/><circle cx="-6" cy="-8" r="10" fill="#4ade80"/></g>
+            <!-- Dashed BC -->
+            <line x1="88" y1="378" x2="552" y2="378" stroke="#f87171" stroke-width="4" stroke-dasharray="12 8"/>
+            <circle cx="88" cy="378" r="9" fill="#ef4444" stroke="#fff" stroke-width="2.5"/>
+            <text x="58" y="386" fill="#fff" font-size="26" font-weight="900">B</text>
+            <circle cx="552" cy="378" r="9" fill="#ef4444" stroke="#fff" stroke-width="2.5"/>
+            <text x="568" y="386" fill="#fff" font-size="26" font-weight="900">C</text>
+
+            <!-- Step 2: Point A & AB, AC -->
+            <g data-svg-step="2">
+              <line x1="310" y1="54" x2="88" y2="378" stroke="#e2e8f0" stroke-width="3.5"/>
+              <line x1="310" y1="54" x2="552" y2="378" stroke="#e2e8f0" stroke-width="3.5"/>
+              <circle cx="310" cy="54" r="9" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/>
+              <text x="326" y="60" fill="#7dd3fc" font-size="24" font-weight="900">A (Điểm mốc)</text>
+            </g>
+
+            <!-- Step 3: Midpoints D, E & DE = 500 m -->
+            <g data-svg-step="3">
+              <line x1="199" y1="216" x2="431" y2="216" stroke="#fbbf24" stroke-width="5"/>
+              <!-- Ticks AB -->
+              <line x1="246" y1="128" x2="262" y2="140" stroke="#fbbf24" stroke-width="3"/>
+              <line x1="135" y1="290" x2="151" y2="302" stroke="#fbbf24" stroke-width="3"/>
+              <!-- Ticks AC -->
+              <line x1="362" y1="138" x2="378" y2="128" stroke="#4ade80" stroke-width="3"/>
+              <line x1="368" y1="146" x2="384" y2="136" stroke="#4ade80" stroke-width="3"/>
+              <line x1="482" y1="300" x2="498" y2="290" stroke="#4ade80" stroke-width="3"/>
+              <line x1="488" y1="308" x2="504" y2="298" stroke="#4ade80" stroke-width="3"/>
+              <circle cx="199" cy="216" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+              <text x="168" y="222" fill="#fde68a" font-size="24" font-weight="900">D</text>
+              <circle cx="431" cy="216" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+              <text x="446" y="222" fill="#fde68a" font-size="24" font-weight="900">E</text>
+              <rect x="235" y="172" width="162" height="34" rx="8" fill="#0b1628" stroke="#fbbf24" stroke-width="2"/>
+              <text x="316" y="196" text-anchor="middle" fill="#fde68a" font-size="21" font-weight="900">DE = 500 m</text>
+            </g>
+
+            <!-- Step 4: BC = ? m -->
+            <g data-svg-step="4">
+              <rect x="190" y="424" width="260" height="38" rx="10" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2.5"/>
+              <text x="320" y="450" text-anchor="middle" fill="#fff" font-size="22" font-weight="900">BC = ? m</text>
+            </g>
+          </svg>
+        </div>
+        <div class="s-col s-col-09">
+          <div class="box box-cyan" data-step="1">
+            <b>🌊 TÌNH HUỐNG THỰC TẾ:</b><br>
+            Giữa hai điểm <b>B</b> và <b>C</b> có hồ nước &amp; cụm cây xanh quý. Làm sao đo khoảng cách <b>BC</b> mà <b>KHÔNG</b> lội hồ, <b>KHÔNG</b> phá cây?
+          </div>
+          <div class="box" data-step="2">
+            <b>📍 Bước 1:</b> Chọn điểm mốc <span class="hl-cyan">A</span> trên bờ đất trống, thuận lợi nối và đo được <b>AB</b> và <b>AC</b>.
+          </div>
+          <div class="box" data-step="3">
+            <b>📏 Bước 2:</b> Lấy trung điểm <span class="hl-gold">D</span> của AB, trung điểm <span class="hl-gold">E</span> của AC. Đo được <span class="hl-gold">DE = 500 m</span>.
+          </div>
+          <div class="box box-gold" data-step="4">
+            <b>❓ CÂU HỎI MỞ ĐẦU:</b><br>
+            Không đo trực tiếp, liệu ta có tính được <span class="hl-gold">BC = ? m</span> không?
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 2/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 03 (Đã đảo lên trước Game theo bản chỉnh của Thầy) ===================== -->
+    <section class="slide" data-title="HĐ 2.1: 1. Định nghĩa đường trung bình của tam giác">
+      <div class="s-header">
+        <span class="s-badge">HĐ 2.1 (6 phút)</span>
+        <div class="s-title">1. ĐỊNH NGHĨA ĐƯỜNG TRUNG BÌNH CỦA TAM GIÁC</div>
+        <span class="s-edsto-tag">CLICK TỪNG BƯỚC</span>
+      </div>
+      <div class="s-body">
+        <div class="s-col s-col-1">
+          <div class="box box-gold" data-step="1" style="font-size:22px;">
+            <b>📌 ĐỊNH NGHĨA:</b><br>
+            <b>Đường trung bình của tam giác</b> là đoạn thẳng nối <span class="hl-gold">trung điểm hai cạnh</span> của tam giác.
+          </div>
+          <div class="fig-card" style="flex:1;" data-step="1">
+            <svg viewBox="0 0 440 270">
+              <polygon points="210,28 58,236 382,236" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3.5"/>
+              <line x1="134" y1="132" x2="296" y2="132" stroke="#fbbf24" stroke-width="5"/>
+              <!-- Ticks -->
+              <line x1="164" y1="76" x2="180" y2="86" stroke="#fbbf24" stroke-width="3"/>
+              <line x1="88" y1="180" x2="104" y2="190" stroke="#fbbf24" stroke-width="3"/>
+              <line x1="246" y1="84" x2="262" y2="74" stroke="#4ade80" stroke-width="3"/>
+              <line x1="252" y1="92" x2="268" y2="82" stroke="#4ade80" stroke-width="3"/>
+              <line x1="332" y1="188" x2="348" y2="178" stroke="#4ade80" stroke-width="3"/>
+              <line x1="338" y1="196" x2="354" y2="186" stroke="#4ade80" stroke-width="3"/>
+              <circle cx="134" cy="132" r="7" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+              <circle cx="296" cy="132" r="7" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+              <text x="202" y="22" fill="#fff" font-size="22" font-weight="900">A</text>
+              <text x="34" y="246" fill="#fff" font-size="22" font-weight="900">B</text>
+              <text x="392" y="246" fill="#fff" font-size="22" font-weight="900">C</text>
+              <text x="106" y="138" fill="#fde68a" font-size="22" font-weight="900">D</text>
+              <text x="308" y="138" fill="#fde68a" font-size="22" font-weight="900">E</text>
+              <text x="215" y="122" text-anchor="middle" fill="#fde68a" font-size="18" font-weight="800">Đường trung bình DE</text>
+            </svg>
+          </div>
+        </div>
+        <div class="s-col s-col-1">
+          <div class="box box-cyan" data-step="2">
+            <b>❓ Câu hỏi (ΔIHK có A, B, C là trung điểm 3 cạnh):</b><br>
+            Kể tên tất cả các đường trung bình của ΔIHK?
+          </div>
+          <div class="fig-card" style="flex:1;" data-step="2">
+            <svg viewBox="0 0 440 250">
+              <polygon points="220,24 65,222 375,222" fill="rgba(56,189,248,0.1)" stroke="#e2e8f0" stroke-width="3.5"/>
+              <g data-svg-step="3">
+                <line x1="142.5" y1="123" x2="297.5" y2="123" stroke="#fbbf24" stroke-width="5"/>
+                <line x1="297.5" y1="123" x2="220" y2="222" stroke="#4ade80" stroke-width="5"/>
+                <line x1="142.5" y1="123" x2="220" y2="222" stroke="#c084fc" stroke-width="5"/>
+              </g>
+              <circle cx="142.5" cy="123" r="7" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+              <circle cx="297.5" cy="123" r="7" fill="#4ade80" stroke="#fff" stroke-width="2"/>
+              <circle cx="220" cy="222" r="7" fill="#c084fc" stroke="#fff" stroke-width="2"/>
+              <text x="214" y="18" fill="#fff" font-size="22" font-weight="900">I</text>
+              <text x="40" y="232" fill="#fff" font-size="22" font-weight="900">H</text>
+              <text x="384" y="232" fill="#fff" font-size="22" font-weight="900">K</text>
+              <text x="114" y="128" fill="#fde68a" font-size="22" font-weight="900">A</text>
+              <text x="310" y="128" fill="#86efac" font-size="22" font-weight="900">B</text>
+              <text x="212" y="246" fill="#e9d5ff" font-size="22" font-weight="900">C</text>
+            </svg>
+          </div>
+          <div class="box" data-step="3">
+            👉 Có <b>3 đường trung bình:</b> <span class="hl-gold">AB (vàng)</span>, <span class="hl-green">BC (xanh lá)</span>, <span class="hl-purple">AC (tím)</span>.
+          </div>
+          <div class="box box-green" data-step="4" style="font-size:21px;">
+            <b>⭐ NHẬN XÉT:</b> Mỗi tam giác có <span class="hl-gold">ĐÚNG 3 đường trung bình!</span>
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 3/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 04 (Trò chơi Đúng hay Bẫy? sau Định nghĩa) ===================== -->
+    <section class="slide" data-title="HĐ 2.1: Trò chơi nhanh 'Đúng hay Bẫy?'">
+      <div class="s-header">
+        <span class="s-badge">HĐ 2.1 • GAME</span>
+        <div class="s-title">TRÒ CHƠI NHANH: "ĐÚNG HAY BẪY?" — NHẬN DIỆN ĐƯỜNG TRUNG BÌNH</div>
+        <span class="s-edsto-tag">6 NHÓM GIƠ THẺ</span>
+      </div>
+      <div style="font-size:19px;color:#e2e8f0;margin-bottom:10px;font-weight:700;">
+        🎯 6 nhóm giơ thẻ <span style="color:#4ade80;">XANH (Đường trung bình)</span> hoặc <span style="color:#f87171;">ĐỎ (Bẫy!)</span> cho từng hình vẽ sau:
+      </div>
+      <div class="grid-2x2">
+        <!-- Hình 1 -->
+        <div class="trap-card" data-step="1">
+          <div class="trap-fig">
+            <svg viewBox="0 0 220 180">
+              <polygon points="110,18 26,162 194,162" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+              <line x1="68" y1="90" x2="152" y2="90" stroke="#fbbf24" stroke-width="4.5"/>
+              <line x1="82" y1="50" x2="96" y2="58" stroke="#fbbf24" stroke-width="2.5"/>
+              <line x1="40" y1="122" x2="54" y2="130" stroke="#fbbf24" stroke-width="2.5"/>
+              <line x1="126" y1="58" x2="140" y2="50" stroke="#4ade80" stroke-width="2.5"/>
+              <line x1="130" y1="64" x2="144" y2="56" stroke="#4ade80" stroke-width="2.5"/>
+              <line x1="168" y1="130" x2="182" y2="122" stroke="#4ade80" stroke-width="2.5"/>
+              <line x1="172" y1="136" x2="186" y2="128" stroke="#4ade80" stroke-width="2.5"/>
+              <circle cx="68" cy="90" r="5" fill="#fbbf24"/><circle cx="152" cy="90" r="5" fill="#fbbf24"/>
+              <text x="104" y="14" fill="#fff" font-size="16" font-weight="800">D</text>
+              <text x="10" y="170" fill="#fff" font-size="16" font-weight="800">E</text>
+              <text x="198" y="170" fill="#fff" font-size="16" font-weight="800">F</text>
+              <text x="44" y="94" fill="#fde68a" font-size="16" font-weight="800">M</text>
+              <text x="160" y="94" fill="#fde68a" font-size="16" font-weight="800">N</text>
+            </svg>
+          </div>
+          <div class="trap-info">
+            <div style="font-size:20px;font-weight:800;color:#7dd3fc;">HÌNH 1: Đoạn thẳng MN</div>
+            <div class="trap-ans ok" data-step="2">✅ HÌNH 1: ĐÚNG!<br><span style="font-weight:500;">MN nối trung điểm 2 cạnh DE, DF</span></div>
+          </div>
+        </div>
+        <!-- Hình 2 -->
+        <div class="trap-card" data-step="3">
+          <div class="trap-fig">
+            <svg viewBox="0 0 220 180">
+              <polygon points="110,18 26,162 194,162" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+              <line x1="110" y1="18" x2="110" y2="162" stroke="#fbbf24" stroke-width="4.5"/>
+              <line x1="66" y1="154" x2="66" y2="170" stroke="#fbbf24" stroke-width="2.5"/>
+              <line x1="152" y1="154" x2="152" y2="170" stroke="#fbbf24" stroke-width="2.5"/>
+              <circle cx="110" cy="162" r="5" fill="#fbbf24"/>
+              <text x="104" y="14" fill="#fff" font-size="16" font-weight="800">A</text>
+              <text x="10" y="170" fill="#fff" font-size="16" font-weight="800">B</text>
+              <text x="198" y="170" fill="#fff" font-size="16" font-weight="800">C</text>
+              <text x="104" y="178" fill="#fde68a" font-size="15" font-weight="800">M</text>
+            </svg>
+          </div>
+          <div class="trap-info">
+            <div style="font-size:20px;font-weight:800;color:#7dd3fc;">HÌNH 2: Đoạn thẳng AM</div>
+            <div class="trap-ans no" data-step="4">❌ HÌNH 2: BẪY!<br><span style="font-weight:500;">AM là đường trung tuyến (nối ĐỈNH với trung điểm)</span></div>
+          </div>
+        </div>
+        <!-- Hình 3 -->
+        <div class="trap-card" data-step="5">
+          <div class="trap-fig">
+            <svg viewBox="0 0 220 180">
+              <polygon points="110,18 26,162 194,162" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+              <line x1="68" y1="90" x2="170" y2="120" stroke="#fbbf24" stroke-width="4.5"/>
+              <line x1="82" y1="50" x2="96" y2="58" stroke="#fbbf24" stroke-width="2.5"/>
+              <line x1="40" y1="122" x2="54" y2="130" stroke="#fbbf24" stroke-width="2.5"/>
+              <circle cx="68" cy="90" r="5" fill="#fbbf24"/><circle cx="170" cy="120" r="5" fill="#f87171"/>
+              <text x="104" y="14" fill="#fff" font-size="16" font-weight="800">A</text>
+              <text x="10" y="170" fill="#fff" font-size="16" font-weight="800">B</text>
+              <text x="198" y="170" fill="#fff" font-size="16" font-weight="800">C</text>
+              <text x="46" y="94" fill="#fde68a" font-size="16" font-weight="800">P</text>
+              <text x="178" y="122" fill="#f87171" font-size="16" font-weight="800">Q</text>
+            </svg>
+          </div>
+          <div class="trap-info">
+            <div style="font-size:20px;font-weight:800;color:#7dd3fc;">HÌNH 3: Đoạn thẳng PQ</div>
+            <div class="trap-ans no" data-step="6">❌ HÌNH 3: BẪY!<br><span style="font-weight:500;">Q không phải trung điểm cạnh AC</span></div>
+          </div>
+        </div>
+        <!-- Hình 4 -->
+        <div class="trap-card" data-step="7">
+          <div class="trap-fig">
+            <svg viewBox="0 0 220 180">
+              <polygon points="110,18 26,162 194,162" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+              <line x1="82" y1="66" x2="138" y2="66" stroke="#fbbf24" stroke-width="4.5"/>
+              <circle cx="82" cy="66" r="5" fill="#f87171"/><circle cx="138" cy="66" r="5" fill="#f87171"/>
+              <text x="104" y="14" fill="#fff" font-size="16" font-weight="800">A</text>
+              <text x="10" y="170" fill="#fff" font-size="16" font-weight="800">B</text>
+              <text x="198" y="170" fill="#fff" font-size="16" font-weight="800">C</text>
+              <text x="62" y="70" fill="#f87171" font-size="16" font-weight="800">R</text>
+              <text x="146" y="70" fill="#f87171" font-size="16" font-weight="800">S</text>
+            </svg>
+          </div>
+          <div class="trap-info">
+            <div style="font-size:20px;font-weight:800;color:#7dd3fc;">HÌNH 4: Đoạn thẳng RS</div>
+            <div class="trap-ans no" data-step="8">❌ HÌNH 4: BẪY!<br><span style="font-weight:500;">Cả R và S đều không phải trung điểm</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 4/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 05 ===================== -->
+    <section class="slide" data-title="HĐ 2.2: 2. Tính chất — Gấp giấy & Đo đạc (6 nhóm)">
+      <div class="s-header">
+        <span class="s-badge">HĐ 2.2 (16 phút)</span>
+        <div class="s-title">2. TÍNH CHẤT — "GẤP GIẤY &amp; ĐO ĐẠC" (6 NHÓM)</div>
+        <span class="s-edsto-tag">TRẢI NGHIỆM + LAB</span>
+      </div>
+      <div class="s-body">
+        <div class="s-col s-col-1">
+          <div class="box box-cyan" data-step="1" style="flex:1;">
+            <div style="font-size:21px;font-weight:800;color:#fde68a;margin-bottom:8px;">✂️ NHIỆM VỤ 6 NHÓM (4 phút — Phiếu số 1):</div>
+            <div style="margin-bottom:14px;line-height:1.6;">
+              • <b>Nhóm 1 &amp; 2:</b> Tam giác <span class="hl-cyan">NHỌN</span><br>
+              • <b>Nhóm 3 &amp; 4:</b> Tam giác <span class="hl-green">VUÔNG</span><br>
+              • <b>Nhóm 5 &amp; 6:</b> Tam giác <span class="hl-purple">TÙ</span>
+            </div>
+            <div style="font-size:21px;font-weight:800;color:#fde68a;margin-bottom:6px;">🖐️ 3 BƯỚC THỰC HÀNH:</div>
+            <div style="line-height:1.65;">
+              1. Gấp đỉnh <b>A</b> trùng đỉnh <b>B</b> → nếp gấp lấy trung điểm <b>D</b>.<br>
+              2. Gấp đỉnh <b>A</b> trùng đỉnh <b>C</b> → nếp gấp lấy trung điểm <b>E</b>.<br>
+              3. Nối <b>DE</b>; dùng thước đo <b>DE</b> và <b>BC</b>; điền kết quả vào Phiếu!
+            </div>
+          </div>
+        </div>
+        <div class="s-col s-col-12">
+          <div class="box" data-step="2">
+            <div style="font-weight:800;color:#7dd3fc;margin-bottom:8px;">📋 BẢNG TỔNG HỢP KẾT QUẢ ĐO CỦA 6 NHÓM:</div>
+            <div style="line-height:1.75;font-size:19.5px;">
+              • Nhóm 1, 2 (Δ nhọn): &nbsp;&nbsp; <b>DE = 6 cm</b> &nbsp;|&nbsp; <b>BC = 12 cm</b> &nbsp;⇒&nbsp; <span class="hl-gold">DE/BC = 1/2</span><br>
+              • Nhóm 3, 4 (Δ vuông): &nbsp; <b>DE = 5 cm</b> &nbsp;|&nbsp; <b>BC = 10 cm</b> &nbsp;⇒&nbsp; <span class="hl-gold">DE/BC = 1/2</span><br>
+              • Nhóm 5, 6 (Δ tù): &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>DE = 7 cm</b> &nbsp;|&nbsp; <b>BC = 14 cm</b> &nbsp;⇒&nbsp; <span class="hl-gold">DE/BC = 1/2</span>
+            </div>
+          </div>
+          <div class="box box-gold" data-step="3" style="font-size:22px;">
+            <b>💡 DỰ ĐOÁN CHUNG CỦA CẢ 6 NHÓM:</b><br>
+            Đường trung bình <b>DE</b> <span class="hl-green">SONG SONG</span> với <b>BC</b> và <span class="hl-gold">DE = ½ · BC</span>
+          </div>
+          <div class="box box-green" data-step="4" style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+            <div>
+              <b>🖥️ KIỂM CHỨNG NGAY TRÊN MÔ PHỎNG ĐỘNG HTML5</b><br>
+              <span style="font-size:16px;color:#dcfce7;">(Tab 1: Tam giác động kéo đỉnh A, B, C trên Tivi)</span>
+            </div>
+            <button class="lab-launch-btn" onclick="event.stopPropagation(); openSimDrawer('lab')">📐 Bật Tab 1 Ngay</button>
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 5/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 06 ===================== -->
+    <section class="slide" data-title="HĐ 2.2: Chứng minh Định lí — Bước 1 (DE // BC)">
+      <div class="s-header">
+        <span class="s-badge">HĐ 2.2 • CM B1</span>
+        <div class="s-title">CHỨNG MINH ĐỊNH LÍ — BƯỚC 1: CHỨNG MINH DE // BC</div>
+        <span class="s-edsto-tag">CLICK TỪNG BƯỚC</span>
+      </div>
+      <div class="s-body">
+        <div class="fig-card s-col-09">
+          <svg viewBox="0 0 460 400">
+            <polygon points="220,38 56,350 404,350" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="4"/>
+            <line x1="138" y1="194" x2="312" y2="194" stroke="#fbbf24" stroke-width="5.5"/>
+            <!-- Ticks -->
+            <line x1="170" y1="112" x2="188" y2="122" stroke="#fbbf24" stroke-width="3.5"/>
+            <line x1="88" y1="268" x2="106" y2="278" stroke="#fbbf24" stroke-width="3.5"/>
+            <line x1="258" y1="120" x2="276" y2="110" stroke="#4ade80" stroke-width="3.5"/>
+            <line x1="264" y1="129" x2="282" y2="119" stroke="#4ade80" stroke-width="3.5"/>
+            <line x1="350" y1="274" x2="368" y2="264" stroke="#4ade80" stroke-width="3.5"/>
+            <line x1="356" y1="283" x2="374" y2="273" stroke="#4ade80" stroke-width="3.5"/>
+            <!-- Parallel arrows revealed on step 5 -->
+            <g data-svg-step="5">
+              <polyline points="214,185 228,194 214,203" fill="none" stroke="#4ade80" stroke-width="4"/>
+              <polyline points="214,341 228,350 214,359" fill="none" stroke="#4ade80" stroke-width="4"/>
+            </g>
+            <circle cx="138" cy="194" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <circle cx="312" cy="194" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <text x="212" y="28" fill="#fff" font-size="26" font-weight="900">A</text>
+            <text x="28" y="362" fill="#fff" font-size="26" font-weight="900">B</text>
+            <text x="414" y="362" fill="#fff" font-size="26" font-weight="900">C</text>
+            <text x="106" y="200" fill="#fde68a" font-size="26" font-weight="900">D</text>
+            <text x="326" y="200" fill="#fde68a" font-size="26" font-weight="900">E</text>
+          </svg>
+        </div>
+        <div class="s-col s-col-12">
+          <div class="box box-cyan" data-step="1">
+            <b>✍️ Chứng minh từng bước (nhắc lại Định lí Thalès đảo — Bài 15):</b>
+          </div>
+          <div class="box" data-step="2" style="font-size:22px;">
+            <b>1)</b> Vì D là trung điểm AB (AD = DB) &nbsp;⇒&nbsp; <span class="frac"><span class="num">AD</span><span class="den">AB</span></span> = <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+          </div>
+          <div class="box" data-step="3" style="font-size:22px;">
+            <b>2)</b> Vì E là trung điểm AC (AE = EC) &nbsp;⇒&nbsp; <span class="frac"><span class="num">AE</span><span class="den">AC</span></span> = <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+          </div>
+          <div class="box box-gold" data-step="4" style="font-size:23px;">
+            <b>3)</b> Suy ra: &nbsp; <span class="frac hl-gold"><span class="num">AD</span><span class="den">AB</span></span> = <span class="frac hl-gold"><span class="num">AE</span><span class="den">AC</span></span> &nbsp; (= <span class="frac"><span class="num">1</span><span class="den">2</span></span>)
+          </div>
+          <div class="box box-green" data-step="5" style="font-size:23px;">
+            <b>✅ Theo Định lí Thalès đảo trong ΔABC:</b><br>
+            ⇒ &nbsp; <span class="hl-green" style="font-size:27px;">DE // BC &nbsp; (đpcm)</span>
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 6/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 07 ===================== -->
+    <section class="slide" data-title="HĐ 2.2: Chứng minh Định lí — Bước 2 (DE = ½ BC)">
+      <div class="s-header">
+        <span class="s-badge">HĐ 2.2 • CM B2</span>
+        <div class="s-title">CHỨNG MINH ĐỊNH LÍ — BƯỚC 2: CHỨNG MINH DE = ½ BC</div>
+        <span class="s-edsto-tag">CLICK TỪNG BƯỚC</span>
+      </div>
+      <div class="s-body">
+        <div class="fig-card s-col-09">
+          <svg viewBox="0 0 460 400">
+            <!-- Parallelogram DEFB highlight on step 3 -->
+            <polygon data-svg-step="3" points="138,194 312,194 230,350 56,350" fill="rgba(74,222,128,0.22)" stroke="#4ade80" stroke-width="3" stroke-dasharray="6 4"/>
+            <polygon points="220,38 56,350 404,350" fill="rgba(56,189,248,0.1)" stroke="#e2e8f0" stroke-width="4"/>
+            <line x1="138" y1="194" x2="312" y2="194" stroke="#fbbf24" stroke-width="5.5"/>
+            <!-- Step 1: F & EF -->
+            <g data-svg-step="1">
+              <line x1="312" y1="194" x2="230" y2="350" stroke="#4ade80" stroke-width="5"/>
+              <line x1="142" y1="341" x2="142" y2="359" stroke="#c084fc" stroke-width="3.5"/>
+              <line x1="318" y1="341" x2="318" y2="359" stroke="#c084fc" stroke-width="3.5"/>
+              <circle cx="230" cy="350" r="8" fill="#4ade80" stroke="#fff" stroke-width="2"/>
+              <text x="222" y="384" fill="#86efac" font-size="26" font-weight="900">F</text>
+            </g>
+            <circle cx="138" cy="194" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <circle cx="312" cy="194" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <text x="212" y="28" fill="#fff" font-size="26" font-weight="900">A</text>
+            <text x="28" y="362" fill="#fff" font-size="26" font-weight="900">B</text>
+            <text x="414" y="362" fill="#fff" font-size="26" font-weight="900">C</text>
+            <text x="106" y="200" fill="#fde68a" font-size="26" font-weight="900">D</text>
+            <text x="326" y="200" fill="#fde68a" font-size="26" font-weight="900">E</text>
+            <text data-svg-step="3" x="184" y="282" text-anchor="middle" fill="#bbf7d0" font-size="18" font-weight="900">Hình bình hành</text>
+            <text data-svg-step="3" x="184" y="304" text-anchor="middle" fill="#bbf7d0" font-size="18" font-weight="900">DEFB</text>
+          </svg>
+        </div>
+        <div class="s-col s-col-12">
+          <div class="box box-cyan">
+            <b>✍️ Kẻ thêm đường phụ tạo Hình bình hành DEFB:</b>
+          </div>
+          <div class="box" data-step="1">
+            <b>1)</b> Lấy thêm <span class="hl-green">F</span> là trung điểm cạnh <b>BC</b>, nối <span class="hl-green">EF</span>.
+          </div>
+          <div class="box" data-step="2">
+            <b>2)</b> Tương tự Bước 1: E, F là trung điểm AC, BC ⇒ <b>EF // AB</b> (hay <b>EF // DB</b>).
+          </div>
+          <div class="box box-purple" data-step="3">
+            <b>3)</b> Tứ giác <b>DEFB</b> có <b>DE // BF</b> và <b>EF // DB</b> ⇒ <b>DEFB</b> là <span class="hl-gold">HÌNH BÌNH HÀNH</span>.
+          </div>
+          <div class="box" data-step="4" style="font-size:22px;">
+            <b>4)</b> Suy ra hai cạnh đối bằng nhau: &nbsp; <span class="hl-gold">DE = BF</span>.
+          </div>
+          <div class="box box-green" data-step="5" style="font-size:23px;">
+            <b>✅ Mà BF = ½ BC &nbsp;⇒&nbsp; <span class="hl-green" style="font-size:27px;">DE = ½ BC &nbsp; (đpcm)</span></b>
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 7/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 08 ===================== -->
+    <section class="slide" data-title="HĐ 2.2: Chốt kiến thức — Định lí & Chú ý đảo">
+      <div class="s-header">
+        <span class="s-badge">HĐ 2.2 • CHỐT</span>
+        <div class="s-title">CHỐT KIẾN THỨC: ĐỊNH LÍ &amp; CHÚ Ý ĐẢO</div>
+        <span class="s-edsto-tag">KIẾN THỨC TRỌNG TÂM</span>
+      </div>
+      <div class="s-body" style="flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:18px;">
+          <div class="box box-gold" data-step="1" style="flex:1.45;font-size:23px;">
+            <b>⭐ ĐỊNH LÍ (Tính chất đường trung bình của tam giác):</b><br>
+            Đường trung bình của tam giác <span class="hl-green">SONG SONG</span> với cạnh thứ ba và <span class="hl-gold">BẰNG NỬA</span> cạnh đó.
+          </div>
+          <div class="box box-cyan" data-step="2" style="flex:0.85;font-size:20px;line-height:1.6;">
+            <b>GT:</b> ΔABC; D ∈ AB, E ∈ AC<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;AD = DB; AE = EC<br>
+            <b>KL:</b> <span class="hl-green">DE // BC</span> &nbsp;và&nbsp; <span class="hl-gold">DE = ½ BC</span>
+          </div>
+        </div>
+        <div class="box box-purple" data-step="3" style="font-size:22px;">
+          <b>📌 CHÚ Ý (Tính chất đảo — rất hay dùng!):</b><br>
+          Trong một tam giác, nếu một đường thẳng đi qua <span class="hl-gold">trung điểm MỘT cạnh</span> và <span class="hl-cyan">SONG SONG</span> với cạnh thứ hai thì nó đi qua <span class="hl-green">trung điểm của cạnh thứ ba</span>.
+        </div>
+        <div class="box box-green" data-step="4" style="font-size:22px;line-height:1.7;">
+          <b>🔑 MẸO GHI NHỚ NHANH:</b><br>
+          • <span class="hl-gold">XUÔI:</span> 2 trung điểm &nbsp;⇒&nbsp; <b>Song song + Bằng một nửa!</b><br>
+          • <span class="hl-cyan">ĐẢO:</span> &nbsp;1 trung điểm + Song song &nbsp;⇒&nbsp; <b>Trung điểm còn lại!</b>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 8/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 09 ===================== -->
+    <section class="slide" data-title="HĐ 3.1: Game Kĩ sư đo đạc tài ba — Câu 1 & Câu 2">
+      <div class="s-header">
+        <span class="s-badge">HĐ 3.1 (5 phút)</span>
+        <div class="s-title">GAME "KĨ SƯ ĐO ĐẠC TÀI BA" — CÂU 1 &amp; CÂU 2 (6 NHÓM GIƠ THẺ)</div>
+        <button class="lab-launch-btn gold" style="padding:6px 14px;font-size:14px;" onclick="event.stopPropagation(); openSimDrawer('game')">🎮 Bật Game &amp; Bảng điểm</button>
+      </div>
+      <div class="quiz-split">
+        <!-- Câu 1 -->
+        <div class="quiz-panel" data-step="1">
+          <div>
+            <div class="quiz-q" style="margin-bottom:14px;">🚀 CÂU 1 (15 giây):<br>Trong một tam giác có bao nhiêu đường trung bình?</div>
+            <div class="quiz-opts">
+              <div class="quiz-opt">A. 1 đường trung bình</div>
+              <div class="quiz-opt">B. 3 đường trung bình</div>
+              <div class="quiz-opt">C. 2 đường trung bình</div>
+              <div class="quiz-opt">D. 6 đường trung bình</div>
+            </div>
+          </div>
+          <div class="quiz-ans" data-step="2">
+            ✅ ĐÁP ÁN: <span class="hl-gold">B (3 đường trung bình)</span><br>
+            <span style="font-weight:500;">Vì tam giác có 3 cạnh ⇒ 3 trung điểm ⇒ nối thành 3 đường trung bình</span>
+          </div>
+        </div>
+        <!-- Câu 2 -->
+        <div class="quiz-panel" data-step="3">
+          <div>
+            <div class="quiz-q" style="margin-bottom:8px;">🚀 CÂU 2 (15 giây):<br>ΔABC có I, K là trung điểm AB, AC. Biết BC = 10 cm. Độ dài IK bằng:</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="quiz-opts" style="flex:1;">
+                <div class="quiz-opt">A. 4 cm</div>
+                <div class="quiz-opt">B. 5 cm</div>
+                <div class="quiz-opt">C. 10 cm</div>
+                <div class="quiz-opt">D. 20 cm</div>
+              </div>
+              <svg viewBox="0 0 220 185" style="width:195px;flex-shrink:0;background:#081529;border-radius:10px;border:1px solid rgba(56,189,248,0.3);">
+                <polygon points="105,22 25,155 195,155" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+                <line x1="65" y1="88" x2="150" y2="88" stroke="#fbbf24" stroke-width="4.5"/>
+                <circle cx="65" cy="88" r="5" fill="#fbbf24"/><circle cx="150" cy="88" r="5" fill="#fbbf24"/>
+                <text x="99" y="16" fill="#fff" font-size="15" font-weight="800">A</text>
+                <text x="10" y="164" fill="#fff" font-size="15" font-weight="800">B</text>
+                <text x="199" y="164" fill="#fff" font-size="15" font-weight="800">C</text>
+                <text x="46" y="92" fill="#fde68a" font-size="15" font-weight="800">I</text>
+                <text x="158" y="92" fill="#fde68a" font-size="15" font-weight="800">K</text>
+                <text x="101" y="80" fill="#fde68a" font-size="16" font-weight="800">?</text>
+                <text x="86" y="176" fill="#38bdf8" font-size="16" font-weight="800">10 cm</text>
+              </svg>
+            </div>
+          </div>
+          <div class="quiz-ans" data-step="4">
+            ✅ ĐÁP ÁN: <span class="hl-gold">B</span> &nbsp;(IK = ½ · BC = ½ · 10 = 5 cm)
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 9/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 10 ===================== -->
+    <section class="slide" data-title="HĐ 3.1: Game Kĩ sư đo đạc tài ba — Câu 3 (4.6a) & Câu 4 (4.6b)">
+      <div class="s-header">
+        <span class="s-badge">HĐ 3.1 • SGK</span>
+        <div class="s-title">GAME "KĨ SƯ ĐO ĐẠC TÀI BA" — CÂU 3 (BÀI 4.6a) &amp; CÂU 4 (BÀI 4.6b)</div>
+        <button class="lab-launch-btn gold" style="padding:6px 14px;font-size:14px;" onclick="event.stopPropagation(); openSimDrawer('game')">🎮 Bật Game &amp; Bảng điểm</button>
+      </div>
+      <div class="quiz-split">
+        <!-- Câu 3 -->
+        <div class="quiz-panel" data-step="1">
+          <div>
+            <div class="quiz-q" style="margin-bottom:8px;">🚀 CÂU 3 — Bài 4.6a SGK (15 giây):<br>H, K là trung điểm DF, EF; HK = 3. Tìm x = DE:</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="quiz-opts" style="flex:1;">
+                <div class="quiz-opt">A. 1,5</div>
+                <div class="quiz-opt">B. 3</div>
+                <div class="quiz-opt">C. 6</div>
+                <div class="quiz-opt">D. 9</div>
+              </div>
+              <svg viewBox="0 0 220 185" style="width:195px;flex-shrink:0;background:#081529;border-radius:10px;border:1px solid rgba(56,189,248,0.3);">
+                <polygon points="110,20 26,155 194,155" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+                <line x1="68" y1="88" x2="152" y2="88" stroke="#fbbf24" stroke-width="4.5"/>
+                <circle cx="68" cy="88" r="5" fill="#fbbf24"/><circle cx="152" cy="88" r="5" fill="#fbbf24"/>
+                <text x="104" y="15" fill="#fff" font-size="15" font-weight="800">F</text>
+                <text x="10" y="164" fill="#fff" font-size="15" font-weight="800">D</text>
+                <text x="198" y="164" fill="#fff" font-size="15" font-weight="800">E</text>
+                <text x="48" y="92" fill="#fde68a" font-size="15" font-weight="800">H</text>
+                <text x="160" y="92" fill="#fde68a" font-size="15" font-weight="800">K</text>
+                <text x="104" y="80" fill="#fde68a" font-size="17" font-weight="800">3</text>
+                <text x="90" y="176" fill="#38bdf8" font-size="17" font-weight="800">x = ?</text>
+              </svg>
+            </div>
+          </div>
+          <div class="quiz-ans" data-step="2">
+            ✅ ĐÁP ÁN: <span class="hl-gold">C</span> &nbsp;(x = DE = 2 · HK = 2 · 3 = 6)
+          </div>
+        </div>
+        <!-- Câu 4 -->
+        <div class="quiz-panel" data-step="3">
+          <div>
+            <div class="quiz-q" style="margin-bottom:8px;">🚀 CÂU 4 — Bài 4.6b SGK (15 giây):<br>M là trung điểm AB (AM=BM=3), MN⊥AB, AC⊥AB, NC=5. Tìm y = BN:</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="quiz-opts" style="flex:1;">
+                <div class="quiz-opt">A. 5</div>
+                <div class="quiz-opt">B. 3</div>
+                <div class="quiz-opt">C. 6</div>
+                <div class="quiz-opt">D. 10</div>
+              </div>
+              <svg viewBox="0 0 220 185" style="width:195px;flex-shrink:0;background:#081529;border-radius:10px;border:1px solid rgba(56,189,248,0.3);">
+                <polygon points="38,24 38,158 192,158" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+                <rect x="38" y="146" width="12" height="12" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <line x1="38" y1="91" x2="115" y2="91" stroke="#fbbf24" stroke-width="4.5"/>
+                <rect x="38" y="80" width="11" height="11" fill="none" stroke="#fbbf24" stroke-width="2"/>
+                <circle cx="38" cy="91" r="5" fill="#fbbf24"/><circle cx="115" cy="91" r="5" fill="#fbbf24"/>
+                <text x="32" y="17" fill="#fff" font-size="15" font-weight="800">B</text>
+                <text x="18" y="166" fill="#fff" font-size="15" font-weight="800">A</text>
+                <text x="196" y="166" fill="#fff" font-size="15" font-weight="800">C</text>
+                <text x="15" y="96" fill="#fde68a" font-size="15" font-weight="800">M</text>
+                <text x="123" y="92" fill="#fde68a" font-size="15" font-weight="800">N</text>
+                <text x="20" y="62" fill="#94a3b8" font-size="13">3</text>
+                <text x="20" y="130" fill="#94a3b8" font-size="13">3</text>
+                <text x="84" y="54" fill="#38bdf8" font-size="16" font-weight="800">y=?</text>
+                <text x="160" y="124" fill="#4ade80" font-size="16" font-weight="800">5</text>
+              </svg>
+            </div>
+          </div>
+          <div class="quiz-ans" data-step="4">
+            ✅ ĐÁP ÁN: <span class="hl-gold">A</span> &nbsp;(MN // AC + M trung điểm AB ⇒ N trung điểm BC ⇒ y = 5)
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 10/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 11 ===================== -->
+    <section class="slide" data-title="HĐ 3.2: Thử thách 6 nhóm — Bài 4.7 SGK">
+      <div class="s-header">
+        <span class="s-badge">HĐ 3.2 (6 phút)</span>
+        <div class="s-title">THỬ THÁCH 6 NHÓM — BÀI 4.7 SGK (PHIẾU ĐIỀN KHUYẾT BẬC THANG)</div>
+        <span class="s-edsto-tag">PHIẾU SỐ 2</span>
+      </div>
+      <div class="s-body">
+        <div class="fig-card s-col-09">
+          <svg viewBox="0 0 440 390">
+            <!-- Step 3: Highlight Hình thang BMNC -->
+            <polygon data-svg-step="3" points="136,192 304,192 384,344 56,344" fill="rgba(56,189,248,0.18)"/>
+            <!-- Step 5: Highlight Hình bình hành MNPB -->
+            <polygon data-svg-step="5" points="136,192 304,192 220,344 56,344" fill="rgba(74,222,128,0.28)" stroke="#4ade80" stroke-width="3.5"/>
+            <polygon points="216,40 56,344 384,344" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+            <line x1="136" y1="192" x2="304" y2="192" stroke="#fbbf24" stroke-width="5"/>
+            <line data-svg-step="4" x1="304" y1="192" x2="220" y2="344" stroke="#4ade80" stroke-width="5"/>
+            <circle cx="136" cy="192" r="7" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <circle cx="304" cy="192" r="7" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <circle cx="220" cy="344" r="7" fill="#4ade80" stroke="#fff" stroke-width="2"/>
+            <text x="208" y="30" fill="#fff" font-size="24" font-weight="900">A</text>
+            <text x="30" y="356" fill="#fff" font-size="24" font-weight="900">B</text>
+            <text x="394" y="356" fill="#fff" font-size="24" font-weight="900">C</text>
+            <text x="102" y="198" fill="#fde68a" font-size="24" font-weight="900">M</text>
+            <text x="318" y="198" fill="#fde68a" font-size="24" font-weight="900">N</text>
+            <text x="212" y="378" fill="#86efac" font-size="24" font-weight="900">P</text>
+          </svg>
+        </div>
+        <div class="s-col s-col-12">
+          <div class="box box-cyan" data-step="1">
+            <b>📝 ĐỀ BÀI 4.7 (SGK tr.83 — Phiếu số 2, thảo luận 3 phút):</b><br>
+            Cho ΔABC có M, N, P là trung điểm AB, AC, BC.<br>
+            <b>a)</b> Chứng minh BMNC là hình thang. &nbsp;&nbsp; <b>b)</b> Chứng minh MNPB là hình bình hành.
+          </div>
+          <div class="box" data-step="2">
+            <b>a)</b> M, N là trung điểm AB, AC ⇒ MN là đường trung bình ΔABC ⇒ <span class="hl-gold">MN // BC</span>.
+          </div>
+          <div class="box box-green" data-step="3">
+            ⇒ Tứ giác BMNC có MN // BC nên BMNC là <span class="hl-green">HÌNH THANG</span> (đpcm).
+          </div>
+          <div class="box" data-step="4">
+            <b>b)</b> Tương tự: N, P là trung điểm AC, BC ⇒ NP là đường TB ΔABC ⇒ <span class="hl-cyan">NP // AB</span> (NP // MB).
+          </div>
+          <div class="box box-gold" data-step="5">
+            ⇒ Tứ giác MNPB có <b>MN // BP</b> và <b>NP // MB</b> nên MNPB là <span class="hl-gold">HÌNH BÌNH HÀNH</span> (đpcm).
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 11/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 12 ===================== -->
+    <section class="slide" data-title="HĐ 4: Giải mã bài toán Hồ nước & Giáo dục BVMT">
+      <div class="s-header">
+        <span class="s-badge">HĐ 4 (7 phút)</span>
+        <div class="s-title">VẬN DỤNG THỰC TIỄN: GIẢI MÃ BÀI TOÁN HỒ NƯỚC &amp; GIÁO DỤC BVMT</div>
+        <button class="lab-launch-btn bvmt" style="padding:6px 14px;font-size:14px;" onclick="event.stopPropagation(); openSimDrawer('bvmt')">🌊 Bật Tab 2 BVMT</button>
+      </div>
+      <div class="s-body">
+        <div class="fig-card s-col-1">
+          <svg viewBox="0 0 600 460">
+            <rect x="0" y="0" width="600" height="460" rx="14" fill="#163728"/>
+            <ellipse cx="300" cy="355" rx="158" ry="60" fill="#0284c7" stroke="#7dd3fc" stroke-width="3"/>
+            <text x="300" y="362" text-anchor="middle" fill="#e0f2fe" font-size="17" font-weight="800">HỒ NƯỚC &amp; CÂY XANH</text>
+            <line x1="75" y1="355" x2="525" y2="355" stroke="#4ade80" stroke-width="4.5" stroke-dasharray="12 8"/>
+            <line x1="290" y1="48" x2="75" y2="355" stroke="#e2e8f0" stroke-width="3.5"/>
+            <line x1="290" y1="48" x2="525" y2="355" stroke="#e2e8f0" stroke-width="3.5"/>
+            <line x1="182.5" y1="201.5" x2="407.5" y2="201.5" stroke="#fbbf24" stroke-width="5.5"/>
+            <circle cx="290" cy="48" r="8" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+            <circle cx="75" cy="355" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+            <circle cx="525" cy="355" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+            <circle cx="182.5" cy="201.5" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <circle cx="407.5" cy="201.5" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+            <text x="304" y="54" fill="#7dd3fc" font-size="22" font-weight="900">A</text>
+            <text x="48" y="362" fill="#fff" font-size="24" font-weight="900">B</text>
+            <text x="538" y="362" fill="#fff" font-size="24" font-weight="900">C</text>
+            <text x="154" y="206" fill="#fde68a" font-size="22" font-weight="900">D</text>
+            <text x="420" y="206" fill="#fde68a" font-size="22" font-weight="900">E</text>
+            <rect x="215" y="156" width="160" height="34" rx="8" fill="#0b1628" stroke="#fbbf24" stroke-width="2"/>
+            <text x="295" y="180" text-anchor="middle" fill="#fde68a" font-size="20" font-weight="900">DE = 500 m</text>
+            <g data-svg-step="2">
+              <rect x="135" y="405" width="330" height="40" rx="10" fill="#14532d" stroke="#4ade80" stroke-width="2.5"/>
+              <text x="300" y="432" text-anchor="middle" fill="#fff" font-size="21" font-weight="900">BC = 2 × 500 = 1 000 m</text>
+            </g>
+          </svg>
+        </div>
+        <div class="s-col s-col-1">
+          <div class="box" data-step="1">
+            <b>1)</b> Xét ΔABC có D là trung điểm AB, E là trung điểm AC<br>
+            ⇒ <span class="hl-gold">DE là đường trung bình của ΔABC</span>.
+          </div>
+          <div class="box box-gold" data-step="2" style="font-size:22px;">
+            <b>2)</b> Suy ra: DE = ½ BC<br>
+            ⇒ <span class="hl-green">BC = 2 · DE = 2 · 500 = 1 000 (m)</span>
+          </div>
+          <div class="box box-cyan" data-step="3">
+            <b>🌳 LIÊN HỆ SÂN TRƯỜNG:</b><br>
+            Thử đổi nhanh <span class="hl-gold">DE = 350 m ⇒ BC = ? m</span> (trên Mô phỏng Tab 2)
+          </div>
+          <div class="box box-green" data-step="4">
+            <b>🌱 THÔNG ĐIỆP BVMT:</b><br>
+            Đo gián tiếp giúp giữ gìn cây xanh, bồn hoa cảnh quan trường lớp và tính đúng – tiết kiệm vật liệu!
+          </div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 12/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 13 ===================== -->
+    <section class="slide" data-title="Tổng kết: 3 Từ khóa & Chia sẻ mã QR (2.2TC1a)">
+      <div class="s-header">
+        <span class="s-badge">TỔNG KẾT</span>
+        <div class="s-title">3 TỪ KHÓA &amp; CHIA SẺ SẢN PHẨM QUA MÃ QR</div>
+        <button class="lab-launch-btn" style="padding:6px 14px;font-size:14px;" onclick="event.stopPropagation(); openSimDrawer('qr')">📱 Mở Triển lãm &amp; QR</button>
+      </div>
+      <div class="s-body">
+        <div class="s-col s-col-12">
+          <div class="box box-gold" data-step="1" style="font-size:21px;">
+            <b>1️⃣ ĐỊNH NGHĨA:</b> &nbsp; Nối <span class="hl-gold">2 TRUNG ĐIỂM</span> của 2 cạnh (có 3 đường TB).
+          </div>
+          <div class="box box-green" data-step="2" style="font-size:21px;">
+            <b>2️⃣ TÍNH CHẤT:</b> &nbsp; <span class="hl-green">SONG SONG</span> cạnh thứ ba &amp; <span class="hl-gold">BẰNG MỘT NỬA</span> cạnh đó.
+          </div>
+          <div class="box box-purple" data-step="3" style="font-size:21px;">
+            <b>3️⃣ CHÚ Ý ĐẢO:</b> &nbsp; Qua 1 trung điểm + song song ⇒ qua <span class="hl-cyan">TRUNG ĐIỂM còn lại</span>.
+          </div>
+          <div class="box box-cyan" data-step="4" style="font-size:19.5px;line-height:1.55;">
+            <b>🏠 HƯỚNG DẪN VỀ NHÀ:</b><br>
+            • Ôn <b>3 CỤM từ khóa</b> ở trên; làm <b>Bài 4.8 (SGK tr.83)</b>; cố gắng làm thêm <b>Bài 4.9</b>.<br>
+            • Chuẩn bị <b>Bài 17: Tính chất đường phân giác của tam giác</b>.
+          </div>
+        </div>
+        <div class="s-col" style="width:330px;flex-shrink:0;align-items:center;justify-content:center;background:rgba(15,36,70,0.88);border:2px solid var(--gold);border-radius:16px;padding:18px;text-align:center;" data-step="4">
+          <div style="font-size:20px;font-weight:900;color:#fde68a;">📱 MÃ QR CHIA SẺ (2.2TC1a)</div>
+          <div style="font-size:15px;color:#cbd5e1;line-height:1.4;">Quét xem Mô phỏng EDSTO &amp; Sản phẩm 6 nhóm 8A1</div>
+          <div style="background:#fff;padding:12px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=https%3A%2F%2Fedustudio-gamma.vercel.app%2Flabs%2Ftoan8-duong-trung-binh-8a1.html" alt="QR EDSTO 8A1" width="210" height="210" style="display:block;">
+          </div>
+          <div style="font-size:12px;color:#7dd3fc;word-break:break-all;">edustudio-gamma.vercel.app/labs/toan8-duong-trung-binh-8a1.html</div>
+        </div>
+      </div>
+      <div class="s-footer">
+        <span>SHCM Nghiên cứu bài học Toán 8 — Lớp 8A1 (6 nhóm) | GV: Nguyễn Tá Quan | Bài 16: Đường trung bình của tam giác</span>
+        <span>Trang 13/14</span>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 14 ===================== -->
+    <section class="slide hero-slide" data-title="Cảm ơn Quý Thầy Cô & Lớp 8A1">
+      <div class="hero-pill">SINH HOẠT CHUYÊN MÔN NGHIÊN CỨU BÀI HỌC — TOÁN 8</div>
+      <div class="hero-title" style="font-size:37px;max-width:1200px;line-height:1.28;margin-bottom:22px;">
+        CHÂN THÀNH CẢM ƠN QUÝ THẦY CÔ ĐÃ DỰ GIỜ<br>TIẾT SINH HOẠT CHUYÊN MÔN NGHIÊN CỨU BÀI HỌC!
+      </div>
+      <div class="box box-green" style="font-size:26px;font-weight:900;color:#bbf7d0;padding:16px 34px;margin-bottom:26px;">
+        👏 CHÚC MỪNG 6 NHÓM LỚP 8A1 ĐÃ HOÀN THÀNH XUẤT SẮC TIẾT HỌC! 👏
+      </div>
+      <div style="font-size:23px;color:#e2e8f0;line-height:1.6;">
+        Kính chúc Quý Thầy Cô luôn mạnh khỏe — Chúc các em học sinh lớp 8A1 luôn chăm ngoan, học giỏi!
+      </div>
+      <div class="s-footer">
+        <span>Hệ sinh thái Giáo dục số EDSTO • GV: Nguyễn Tá Quan — Trường THCS Bán trú Canh Thuận</span>
+        <span>Trang 14/14</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Floating Presenter Controls HUD -->
+<div class="hud-bar" onclick="event.stopPropagation()">
+  <button class="hud-btn" onclick="prevStep()" title="Bước trước (← / PageUp)">⬅</button>
+  <span class="hud-counter" id="hudCounter">1/14</span>
+  <button class="hud-btn" onclick="nextStep()" title="Bước tiếp theo (→ / PageDown / Space)">➡</button>
+  <button class="hud-btn lab" onclick="openSimDrawer('lab')" title="Mở Mô phỏng 4 Tab (Phím L)">📐 Mô phỏng</button>
+  <button class="hud-btn" onclick="toggleOverview()" title="Mục lục 14 Slide (Phím M)">☰</button>
+  <button class="hud-btn" onclick="toggleFullscreen()" title="Toàn màn hình (Phím F)">⛶</button>
+  <button class="hud-btn" onclick="goBackEdsto()" title="Quay về Hệ sinh thái EDSTO">⬅ EDSTO</button>
+</div>
+
+<!-- Overview Modal -->
+<div class="overview-modal" id="overviewModal" onclick="event.stopPropagation()">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2 style="color:#fde68a;font-size:22px;">📑 MỤC LỤC 14 SLIDE — BÀI 16: ĐƯỜNG TRUNG BÌNH CỦA TAM GIÁC (8A1)</h2>
+    <button class="hud-btn" onclick="toggleOverview()" style="font-size:15px;padding:7px 16px;">✕ Đóng (Esc)</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<!-- Embedded 4-Tab Lab Overlay Drawer -->
+<div class="sim-drawer" id="simDrawer" onclick="event.stopPropagation()">
+  <iframe id="simDrawerFrame" src="about:blank" title="Mô phỏng Đường trung bình 4 Tab"></iframe>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+let curSlide = 0;
+let curStep = 0;
+let simLoaded = false;
+
+function getMaxStep(slideEl) {
+  let m = 0;
+  slideEl.querySelectorAll('[data-step]').forEach(el => {
+    const v = parseInt(el.dataset.step, 10) || 0;
+    if (v > m) m = v;
+  });
+  slideEl.querySelectorAll('[data-svg-step]').forEach(el => {
+    const v = parseInt(el.dataset.svgStep, 10) || 0;
+    if (v > m) m = v;
+  });
+  return m;
+}
+
+function applySteps() {
+  const s = slides[curSlide];
+  const maxS = getMaxStep(s);
+  s.querySelectorAll('[data-step]').forEach(el => {
+    const v = parseInt(el.dataset.step, 10) || 0;
+    el.classList.toggle('shown', v <= curStep);
+  });
+  s.querySelectorAll('[data-svg-step]').forEach(el => {
+    const v = parseInt(el.dataset.svgStep, 10) || 0;
+    el.classList.toggle('shown', v <= curStep);
+  });
+  const counter = document.getElementById('hudCounter');
+  counter.textContent = maxS > 0 ? `Slide ${curSlide + 1}/${slides.length} • Bước ${curStep}/${maxS}` : `Slide ${curSlide + 1}/${slides.length}`;
+}
+
+function goToSlide(idx, revealAll = false) {
+  if (idx < 0 || idx >= slides.length) return;
+  slides[curSlide].classList.remove('active');
+  curSlide = idx;
+  slides[curSlide].classList.add('active');
+  const maxS = getMaxStep(slides[curSlide]);
+  curStep = revealAll ? maxS : (maxS > 0 && idx === 1 ? 1 : 0);
+  // On slides with steps, automatically show step 1 when entering? Keep 0 for chalk-click except slide 0/13
+  if (!revealAll) curStep = 0;
+  applySteps();
+}
+
+function nextStep() {
+  const maxS = getMaxStep(slides[curSlide]);
+  if (curStep < maxS) {
+    curStep++;
+    applySteps();
+  } else if (curSlide < slides.length - 1) {
+    goToSlide(curSlide + 1, false);
+  }
+}
+
+function prevStep() {
+  if (curStep > 0) {
+    curStep--;
+    applySteps();
+  } else if (curSlide > 0) {
+    goToSlide(curSlide - 1, true);
+  }
+}
+
+function scaleStage() {
+  const deck = document.getElementById('slideDeck');
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const scale = Math.min(vw / 1280, vh / 720);
+  deck.style.transform = `scale(${scale})`;
+}
+
+// Click on slide body advances 1 step (wireless mouse/clicker friendly)
+document.getElementById('stageOuter').addEventListener('click', (e) => {
+  if (e.target.closest('button') || e.target.closest('.hud-bar')) return;
+  nextStep();
+});
+
+// Keyboard & Wireless Clicker Handler
+function routeKeyToSlideOrDrawer(key, shiftKey = false) {
+  const drawerOpen = document.getElementById('simDrawer').classList.contains('open');
+  const ovOpen = document.getElementById('overviewModal').classList.contains('open');
+
+  if (key === 'Escape') {
+    if (drawerOpen) { closeSimDrawer(); return true; }
+    if (ovOpen) { toggleOverview(); return true; }
+    return false;
+  }
+  if (drawerOpen) {
+    const forwardKeys = ['ArrowRight', 'PageDown', 'ArrowDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'];
+    if (forwardKeys.includes(key)) {
+      const frame = document.getElementById('simDrawerFrame');
+      try { frame.contentWindow.postMessage({ type: 'edsto-clicker-key', key }, '*'); } catch(err) {}
+      return true;
+    }
+    return false;
+  }
+  if (ovOpen) return false;
+
+  if (shiftKey && (key === 'ArrowRight' || key === 'PageDown')) {
+    goToSlide(curSlide + 1, true); return true;
+  }
+  if (shiftKey && (key === 'ArrowLeft' || key === 'PageUp')) {
+    goToSlide(curSlide - 1, true); return true;
+  }
+  if (key === 'ArrowRight' || key === 'PageDown' || key === 'ArrowDown' || key === ' ' || key === 'Enter') {
+    nextStep(); return true;
+  } else if (key === 'ArrowLeft' || key === 'PageUp' || key === 'ArrowUp' || key === 'Backspace') {
+    prevStep(); return true;
+  } else if (key === 'Home') {
+    goToSlide(0, false); return true;
+  } else if (key === 'End') {
+    goToSlide(slides.length - 1, true); return true;
+  } else if (key === 'f' || key === 'F') {
+    toggleFullscreen(); return true;
+  } else if (key === 'm' || key === 'M' || key === 'o' || key === 'O') {
+    toggleOverview(); return true;
+  } else if (key === 'l' || key === 'L') {
+    openSimDrawer('lab'); return true;
+  }
+  return false;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (routeKeyToSlideOrDrawer(e.key, e.shiftKey)) {
+    e.preventDefault();
+  }
+});
+
+// Embedded 4-Tab Lab Drawer
+function openSimDrawer(tab = 'lab') {
+  const drawer = document.getElementById('simDrawer');
+  const frame = document.getElementById('simDrawerFrame');
+  drawer.classList.add('open');
+  if (!simLoaded) {
+    frame.onload = () => { try { frame.contentWindow.focus(); } catch(err) {} };
+    frame.src = `toan8-duong-trung-binh-8a1.html?tab=${encodeURIComponent(tab)}&mode=drawer`;
+    simLoaded = true;
+  } else {
+    try {
+      frame.contentWindow.postMessage({ type: 'edsto-switch-tab', tab }, '*');
+      frame.contentWindow.focus();
+    } catch(err) {}
+  }
+}
+
+function closeSimDrawer() {
+  document.getElementById('simDrawer').classList.remove('open');
+  try { window.focus(); } catch(err) {}
+}
+
+window.addEventListener('message', (ev) => {
+  if (!ev || !ev.data) return;
+  if (ev.data.type === 'edsto-close-modal') {
+    closeSimDrawer();
+  } else if (ev.data.type === 'edsto-clicker-key' && ev.data.key) {
+    routeKeyToSlideOrDrawer(ev.data.key, !!ev.data.shiftKey);
+  }
+});
+
+// Slide Overview
+function toggleOverview() {
+  const modal = document.getElementById('overviewModal');
+  const open = modal.classList.toggle('open');
+  if (open) {
+    const grid = document.getElementById('overviewGrid');
+    grid.innerHTML = slides.map((s, idx) => `
+      <div class="ov-item ${idx === curSlide ? 'current' : ''}" onclick="goToSlide(${idx}, false); toggleOverview();">
+        <div style="font-size:12px;color:#38bdf8;font-weight:800;margin-bottom:4px;">SLIDE ${idx + 1} / ${slides.length}</div>
+        <div style="font-size:15px;color:#f8fafc;font-weight:700;line-height:1.35;">${s.dataset.title || ('Slide ' + (idx + 1))}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+
+function goBackEdsto() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'edsto-close-modal' }, '*');
+  } else {
+    window.location.href = '../index.html';
+  }
+}
+
+window.addEventListener('resize', scaleStage);
+scaleStage();
+applySteps();
+</script>
+</body>
+</html>

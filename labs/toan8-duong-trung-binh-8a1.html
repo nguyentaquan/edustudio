@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDSTO Lab — Mô Phỏng Bài 16: Đường Trung Bình Của Tam Giác (Toán 8A1 — NCBH)</title>
+<style>
+  :root {
+    --bg: #0b1628;
+    --panel: #132238;
+    --panel-light: #1b3150;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --green: #22c55e;
+    --red: #ef4444;
+    --purple: #c084fc;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(148, 163, 184, 0.25);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+  header {
+    background: linear-gradient(90deg, #0f2544, #173761, #0f2544);
+    border-bottom: 2px solid var(--accent);
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; flex-direction: column; min-width: 0; }
+  .brand h1 { font-size: 16px; color: var(--gold); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand span { font-size: 11.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav { display: flex; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+  .tab-btn {
+    background: rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148,163,184,0.3);
+    padding: 7px 11px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { background: rgba(56,189,248,0.2); border-color: var(--accent); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+    border-color: #7dd3fc;
+    box-shadow: 0 0 14px rgba(56,189,248,0.45);
+  }
+  main { flex: 1; position: relative; overflow: hidden; }
+  .tab-pane {
+    display: none;
+    height: 100%;
+    width: 100%;
+    padding: 14px 18px;
+  }
+  .tab-pane.active { display: flex; gap: 16px; }
+
+  /* Canvas & side panels */
+  .canvas-wrap {
+    flex: 1;
+    background: #0f1e35;
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .side-panel {
+    width: 390px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .card {
+    background: var(--panel-light);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .card h3 { font-size: 15px; color: var(--gold); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric {
+    background: rgba(11, 22, 40, 0.7);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    border: 1px solid rgba(148,163,184,0.2);
+  }
+  .metric .lbl { font-size: 13px; color: var(--muted); }
+  .metric .val { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .metric.full { grid-column: 1 / -1; }
+  .c-cyan { color: var(--accent); }
+  .c-gold { color: var(--gold); }
+  .c-green { color: var(--green); }
+  .c-purple { color: var(--purple); }
+  .c-red { color: #f87171; }
+
+  .btn-col { display: flex; flex-direction: column; gap: 8px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    background: #1e3a5f;
+    color: #fff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+  .ctrl-btn:hover { background: #2563eb; transform: translateY(-1px); }
+  .ctrl-btn.on { background: #15803d; border-color: #4ade80; }
+  .ctrl-btn.primary {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #fde68a;
+    color: #0b1628;
+    text-align: center;
+    font-size: 17px;
+  }
+  .ctrl-btn.primary:hover { filter: brightness(1.1); }
+  .ctrl-btn.bvmt {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border-color: #86efac;
+    text-align: center;
+  }
+
+  .slider-box { display: flex; flex-direction: column; gap: 6px; }
+  input[type=range] { width: 100%; accent-color: var(--gold); height: 8px; cursor: pointer; }
+  .badge-bvmt {
+    background: rgba(34, 197, 94, 0.15);
+    border: 1.5px solid #22c55e;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #bbf7d0;
+  }
+
+  /* TAB 3: GAME */
+  #tab-game.active { flex-direction: column; gap: 12px; }
+  .game-top { display: flex; gap: 16px; flex: 1; min-height: 0; }
+  .game-stage {
+    flex: 1;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+  }
+  .q-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .q-pill { background: var(--gold); color: #0b1628; font-weight: 900; padding: 6px 16px; border-radius: 999px; font-size: 17px; }
+  .timer-box {
+    display: flex; align-items: center; gap: 10px;
+    background: #0b1628; border: 2px solid var(--accent); border-radius: 12px; padding: 6px 16px;
+  }
+  .timer-num { font-size: 28px; font-weight: 900; color: var(--gold); min-width: 44px; text-align: center; }
+  .timer-num.urgent { color: var(--red); animation: pulse 0.5s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.16); } }
+  .q-body { display: flex; gap: 18px; align-items: center; flex: 1; }
+  .q-text-col { flex: 1.25; display: flex; flex-direction: column; gap: 14px; }
+  .q-prompt { font-size: 24px; font-weight: 700; line-height: 1.4; color: #fff; }
+  .opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .opt-card {
+    background: #1b3150;
+    border: 2px solid rgba(148,163,184,0.35);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .opt-card:hover { border-color: var(--accent); background: #224069; }
+  .opt-card.correct { background: #14532d; border-color: #4ade80; box-shadow: 0 0 18px rgba(74,222,128,0.5); }
+  .opt-card.dim { opacity: 0.45; }
+  .q-fig-box {
+    flex: 0.85;
+    background: #0b1628;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 240px;
+  }
+  .explain-bar {
+    margin-top: 10px;
+    background: rgba(34,197,94,0.16);
+    border-left: 5px solid var(--green);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 19px;
+    color: #dcfce7;
+    display: none;
+  }
+  .explain-bar.show { display: block; }
+  .game-controls { display: flex; gap: 10px; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; }
+
+  .scoreboard {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .grp-card {
+    background: #1b3150;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+    border: 1.5px solid rgba(148,163,184,0.25);
+  }
+  .grp-card .gname { font-size: 15px; font-weight: 800; color: var(--accent); }
+  .grp-card .gpts { font-size: 26px; font-weight: 900; color: var(--gold); margin: 2px 0; }
+  .grp-btns { display: flex; justify-content: center; gap: 6px; }
+  .grp-btns button {
+    padding: 3px 10px; font-size: 14px; font-weight: 800; border-radius: 6px; border: none; cursor: pointer;
+  }
+  .btn-plus { background: #16a34a; color: #fff; }
+  .btn-minus { background: #475569; color: #fff; }
+
+  /* TAB 4: GALLERY + QR */
+  #tab-qr.active { gap: 16px; }
+  .gallery-wrap {
+    flex: 1.5;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    flex: 1;
+  }
+  .slot {
+    background: #0f1e35;
+    border: 2px dashed rgba(56,189,248,0.45);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    min-height: 170px;
+  }
+  .slot:hover { border-color: var(--gold); background: #162947; }
+  .slot img { max-width: 100%; max-height: 175px; object-fit: contain; border-radius: 8px; }
+  .slot .s-lbl { position: absolute; top: 6px; left: 8px; background: rgba(11,22,40,0.85); color: var(--gold); padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 800; }
+  .qr-side {
+    flex: 0.9;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    gap: 12px;
+  }
+  .qr-frame {
+    background: #fff;
+    padding: 14px;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .qr-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--accent);
+    background: #0b1628;
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .edsto-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.6px;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .hdr-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .hdr-util-btn {
+    background: rgba(255,255,255,0.1);
+    color: #e2e8f0;
+    border: 1px solid rgba(148,163,184,0.35);
+    padding: 7px 11px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .hdr-util-btn:hover { background: rgba(56,189,248,0.25); border-color: var(--accent); color: #fff; }
+  .hdr-util-btn.accent { background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.65); color: #fde68a; }
+  .hdr-util-btn.accent:hover { background: rgba(251,191,36,0.32); }
+  @media (max-width: 960px) {
+    body { height: auto; min-height: 100vh; overflow-y: auto; }
+    header { flex-direction: column; align-items: flex-start; padding: 10px 12px; gap: 8px; }
+    .brand h1 { font-size: 15px; }
+    .brand span { font-size: 11.5px; }
+    .tab-btn { padding: 7px 10px; font-size: 13px; }
+    main { overflow: visible; }
+    .tab-pane { height: auto; padding: 10px; }
+    .tab-pane.active { flex-direction: column; }
+    .canvas-wrap { min-height: 360px; height: 380px; }
+    .side-panel, .qr-side { width: 100%; }
+    .q-body { flex-direction: column; }
+    .q-fig-box { width: 100%; }
+    .scoreboard { grid-template-columns: repeat(3, 1fr); }
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1><span class="edsto-pill">EDSTO LAB</span>📐 MÔ PHỎNG BÀI 16: ĐƯỜNG TRUNG BÌNH CỦA TAM GIÁC</h1>
+    <span>Tiết dạy NCBH Toán 8 — Lớp 8A1 (6 nhóm) — Trường THCS Bán trú Canh Thuận | GV: Nguyễn Tá Quan</span>
+  </div>
+  <nav>
+    <button class="tab-btn active" data-tab="lab" onclick="switchTab('lab', this)">1. Tam giác động</button>
+    <button class="tab-btn" data-tab="bvmt" onclick="switchTab('bvmt', this)">2. Đo Hồ nước & BVMT</button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game', this)">3. Game 6 nhóm</button>
+    <button class="tab-btn" data-tab="qr" onclick="switchTab('qr', this)">4. Triển lãm & Mã QR</button>
+  </nav>
+  <div class="hdr-actions">
+    <button class="hdr-util-btn accent" id="btnOpenSlidesFromLab" onclick="openSlidesFromLab()" title="Chuyển sang Bài giảng Trình chiếu 14 Slide">🎬 Bài giảng</button>
+    <button class="hdr-util-btn" onclick="toggleLabFullscreen()" title="Toàn màn hình (F)">⛶</button>
+    <button class="hdr-util-btn" id="btnBackEdsto" onclick="goBackToEdsto()" title="Quay lại hệ sinh thái EDSTO">⬅ EDSTO</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: DYNAMIC TRIANGLE LAB -->
+  <section id="tab-lab" class="tab-pane active">
+    <div class="canvas-wrap">
+      <canvas id="labCanvas"></canvas>
+      <div style="position:absolute;bottom:10px;left:14px;font-size:14px;color:#cbd5e1;background:rgba(11,22,40,0.8);padding:6px 12px;border-radius:8px;">
+        💡 <b>Thao tác:</b> Kéo trực tiếp các đỉnh <b>A, B, C</b> trên màn hình để kiểm chứng tính chất đúng với MỌI tam giác!
+      </div>
+    </div>
+    <aside class="side-panel">
+      <div class="card">
+        <h3>📊 Số liệu đo tức thời (Realtime)</h3>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="lbl">Độ dài DE</div>
+            <div class="val c-gold" id="m-de">6.00 cm</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Độ dài BC</div>
+            <div class="val c-cyan" id="m-bc">12.00 cm</div>
+          </div>
+          <div class="metric full">
+            <div class="lbl">Tỉ số độ dài DE / BC</div>
+            <div class="val c-green" id="m-ratio">0.50  (ĐÚNG BẰNG 1/2!)</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Góc ∠ADE</div>
+            <div class="val c-purple" id="m-ang1">63.4°</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Góc ∠ABC</div>
+            <div class="val c-purple" id="m-ang2">63.4°</div>
+          </div>
+        </div>
+        <div style="margin-top:8px;text-align:center;font-size:15px;font-weight:700;color:#4ade80;">
+          ✅ ∠ADE = ∠ABC (đồng vị) ⇒ DE // BC
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📄 3 Mẫu giấy của 6 nhóm lớp 8A1</h3>
+        <div class="btn-col">
+          <button class="ctrl-btn" onclick="setPreset('acute')">🔺 Nhóm 1 & 2 — Tam giác NHỌN (DE=6, BC=12)</button>
+          <button class="ctrl-btn" onclick="setPreset('right')">📐 Nhóm 3 & 4 — Tam giác VUÔNG (DE=5, BC=10)</button>
+          <button class="ctrl-btn" onclick="setPreset('obtuse')">🔻 Nhóm 5 & 6 — Tam giác TÙ (DE=7, BC=14)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>✨ Công cụ trực quan hóa chứng minh</h3>
+        <div class="btn-col">
+          <button class="ctrl-btn" id="btn-all3" onclick="toggleOpt('all3')">🌟 Hiện cả 3 đường trung bình (DE, DF, EF)</button>
+          <button class="ctrl-btn" id="btn-para" onclick="toggleOpt('para')">🔷 Hiện Hình bình hành DEFB (Chứng minh DE = ½BC)</button>
+          <button class="ctrl-btn on" id="btn-ang" onclick="toggleOpt('ang')">🎯 Hiện góc đồng vị (Chứng minh DE // BC)</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- TAB 2: LAKE & TREES BVMT -->
+  <section id="tab-bvmt" class="tab-pane">
+    <div class="canvas-wrap">
+      <canvas id="bvmtCanvas"></canvas>
+    </div>
+    <aside class="side-panel">
+      <div class="card">
+        <h3>🌊 Thao tác từng bước (Bút bấm / Click hình / Phím →)</h3>
+        <div class="btn-col">
+          <button class="ctrl-btn primary" onclick="nextBvmtStep()">▶ BƯỚC TIẾP THEO (<span id="bvmt-step-lbl">0/5</span>)</button>
+          <div class="btn-row">
+            <button class="ctrl-btn" style="flex:1;text-align:center" onclick="setBvmtStep(0)">↺ Làm lại</button>
+            <button class="ctrl-btn" style="flex:1;text-align:center" onclick="setBvmtStep(5)">⚡ Hiện hết</button>
+          </div>
+        </div>
+        <div id="bvmt-desc" style="margin-top:10px;font-size:15px;line-height:1.5;color:#e2e8f0;background:rgba(11,22,40,0.7);padding:10px;border-radius:8px;">
+          <b>Toàn cảnh:</b> Hồ nước và cụm cây xanh chắn giữa hai điểm B và C. Làm sao đo BC mà không lội hồ, không chặt cây?
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🎛️ Thử thách tính nhẩm nhanh (2.1TC1a)</h3>
+        <div class="slider-box">
+          <label style="font-size:15px;">Khoảng cách đo gián tiếp <b>DE = <span id="de-val-lbl" class="c-gold">500</span> m</b></label>
+          <input type="range" id="deSlider" min="150" max="800" step="50" value="500" oninput="updateDeSlider(this.value)">
+          <div class="btn-row" style="margin-top:4px;">
+            <button class="ctrl-btn bvmt" style="flex:1" id="btn-reveal-bc" onclick="toggleRevealBc()">👁️ Hiện đáp số BC = 1 000 m</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="badge-bvmt">
+        <b>🌱 GIÁO DỤC BẢO VỆ MÔI TRƯỜNG (BVMT):</b><br>
+        • Đo gián tiếp bằng <b>Đường trung bình</b> giúp không phải lội nước, <b>không chặt phá cây xanh</b>, không giẫm đạp bồn hoa sân trường.<br>
+        • Tính chính xác khoảng cách giúp dự toán và <b>sử dụng vật liệu xây dựng tiết kiệm</b>!
+      </div>
+    </aside>
+  </section>
+
+  <!-- TAB 3: GAME 6 GROUPS -->
+  <section id="tab-game" class="tab-pane">
+    <div class="game-top">
+      <div class="game-stage">
+        <div>
+          <div class="q-header">
+            <span class="q-pill" id="g-qnum">CÂU 1 / 4 — KHỞI ĐỘNG NHẬN BIẾT</span>
+            <div class="timer-box">
+              <span style="font-size:15px;color:#cbd5e1;">⏱ Đếm ngược:</span>
+              <span class="timer-num" id="g-timer">15</span>
+              <button class="ctrl-btn" style="padding:5px 10px;font-size:14px;" onclick="startTimer()">▶ Chạy</button>
+              <button class="ctrl-btn" style="padding:5px 10px;font-size:14px;" onclick="resetTimer()">↺</button>
+            </div>
+          </div>
+
+          <div class="q-body">
+            <div class="q-text-col">
+              <div class="q-prompt" id="g-prompt"></div>
+              <div class="opts-grid" id="g-opts"></div>
+            </div>
+            <div class="q-fig-box" id="g-fig"></div>
+          </div>
+
+          <div class="explain-bar" id="g-explain"></div>
+        </div>
+
+        <div class="game-controls">
+          <div class="btn-row">
+            <button class="ctrl-btn" onclick="prevQ()">⬅ Câu trước</button>
+            <button class="ctrl-btn" onclick="nextQ()">Câu tiếp ➡</button>
+          </div>
+          <div class="btn-row">
+            <button class="ctrl-btn primary" onclick="revealAnswer()">💡 HIỆN ĐÁP ÁN & GIẢI THÍCH</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scoreboard" id="scoreboard"></div>
+  </section>
+
+  <!-- TAB 4: EXHIBITION + QR (2.2TC1a) -->
+  <section id="tab-qr" class="tab-pane">
+    <div class="gallery-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:19px;color:var(--gold);">📸 TRIỂN LÃM SẢN PHẨM GẤP & VẼ ĐƯỜNG TRUNG BÌNH — 6 NHÓM LỚP 8A1</h2>
+        <span style="font-size:13px;color:var(--muted);">(Nhấp vào từng ô để chọn ảnh sản phẩm nhóm từ máy tính chiếu lên TV)</span>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+
+    <aside class="qr-side">
+      <div>
+        <h2 style="font-size:20px;color:var(--gold);margin-bottom:6px;">📱 CHIA SẺ QUA MÃ QR (2.2TC1a)</h2>
+        <p style="font-size:14px;color:#cbd5e1;line-height:1.45;">
+          Quét mã QR để xem lại Mô phỏng Đường trung bình & Góc sản phẩm của 6 nhóm lớp 8A1!
+        </p>
+      </div>
+      <div class="qr-frame">
+        <img id="qrImg" alt="Mã QR chia sẻ sản phẩm 8A1" width="230" height="230" style="display:block;">
+      </div>
+      <div style="width:100%;display:flex;flex-direction:column;gap:8px;">
+        <label style="font-size:13px;color:var(--muted);text-align:left;">Đường dẫn EDSTO chia sẻ trực tiếp (có thể đổi sang Padlet / Drive):</label>
+        <input type="text" id="qrUrlInput" class="qr-input" value="https://edustudio-gamma.vercel.app/labs/toan8-duong-trung-binh-8a1.html">
+        <button class="ctrl-btn primary" style="font-size:15px;" onclick="updateQr()">🔄 Cập nhật Mã QR</button>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script>
+// ================= TAB SWITCHING =================
+let activeTab = 'lab';
+function switchTab(id, btn) {
+  activeTab = id;
+  document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  setTimeout(() => {
+    if (id === 'lab') { resizeLab(); drawLab(); }
+    if (id === 'bvmt') { resizeBvmt(); drawBvmt(); }
+  }, 30);
+}
+
+// Keyboard & Wireless Presenter Clicker handler (PageDown/PageUp/Arrows/Space/Enter)
+function handleClickerKey(key) {
+  const isNext = (key === 'ArrowRight' || key === 'PageDown' || key === 'ArrowDown' || key === ' ' || key === 'Enter');
+  const isPrev = (key === 'ArrowLeft' || key === 'PageUp' || key === 'ArrowUp' || key === 'Backspace');
+  if (activeTab === 'bvmt') {
+    if (isNext) { nextBvmtStep(); return true; }
+    if (isPrev) { setBvmtStep(Math.max(0, bvmtStep - 1)); return true; }
+  } else if (activeTab === 'game') {
+    if (isNext) {
+      if (!qRevealed) revealAnswer(); else nextQ();
+      return true;
+    }
+    if (isPrev) { prevQ(); return true; }
+  }
+  return false;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'f' || e.key === 'F') { toggleLabFullscreen(); return; }
+  if (handleClickerKey(e.key)) {
+    e.preventDefault();
+  }
+});
+
+// ================= AUDIO FEEDBACK (Web Audio API) =================
+function beep(freq, dur, type='sine', vol=0.18) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+function chimeSuccess() {
+  beep(523.25, 0.14); setTimeout(() => beep(659.25, 0.14), 110); setTimeout(() => beep(783.99, 0.28), 220);
+}
+
+// ================= TAB 1: DYNAMIC TRIANGLE LAB =================
+const labCanvas = document.getElementById('labCanvas');
+const lctx = labCanvas.getContext('2d');
+let labPts = { A: {x: 340, y: 110}, B: {x: 140, y: 460}, C: {x: 680, y: 460} };
+const PX_PER_CM = 45; // 540px = 12cm
+let dragKey = null;
+const labOpts = { all3: false, para: false, ang: true };
+
+function resizeLab() {
+  const r = labCanvas.parentElement.getBoundingClientRect();
+  labCanvas.width = r.width * devicePixelRatio;
+  labCanvas.height = r.height * devicePixelRatio;
+  lctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function setPreset(kind) {
+  const w = labCanvas.width / devicePixelRatio;
+  const h = labCanvas.height / devicePixelRatio;
+  const cx = w / 2, baseY = h * 0.78;
+  if (kind === 'acute') {
+    // BC = 12 cm (540px), DE = 6 cm
+    labPts = { A: {x: cx - 40, y: baseY - 340}, B: {x: cx - 270, y: baseY}, C: {x: cx + 270, y: baseY} };
+  } else if (kind === 'right') {
+    // Right at A, BC = 10 cm (450px): A=(cx - 63, baseY - 216), check: AB=270(6cm), AC=360(8cm), BC=450(10cm)
+    labPts = { A: {x: cx - 63, y: baseY - 216}, B: {x: cx - 225, y: baseY}, C: {x: cx + 225, y: baseY} };
+  } else {
+    // Obtuse at A, BC = 14 cm (630px -> scale fits cleanly)
+    const half = Math.min(315, w * 0.42);
+    const scale = half / 315;
+    labPts = { A: {x: cx - 45 * scale, y: baseY - 190 * scale}, B: {x: cx - half, y: baseY}, C: {x: cx + half, y: baseY} };
+  }
+  drawLab();
+}
+
+function toggleOpt(k) {
+  labOpts[k] = !labOpts[k];
+  document.getElementById('btn-' + k).classList.toggle('on', labOpts[k]);
+  drawLab();
+}
+
+function dist(p, q) { return Math.hypot(p.x - q.x, p.y - q.y); }
+function mid(p, q) { return { x: (p.x + q.x)/2, y: (p.y + q.y)/2 }; }
+function angleDeg(p1, vertex, p2) {
+  const v1x = p1.x - vertex.x, v1y = p1.y - vertex.y;
+  const v2x = p2.x - vertex.x, v2y = p2.y - vertex.y;
+  const dot = v1x*v2x + v1y*v2y;
+  const cos = Math.max(-1, Math.min(1, dot / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) || 1)));
+  return Math.acos(cos) * 180 / Math.PI;
+}
+
+function drawTick(ctx, p1, p2, count, color) {
+  const m = mid(p1, p2);
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const ux = dx / len, uy = dy / len;
+  ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+  for (let i = 0; i < count; i++) {
+    const off = (i - (count - 1) / 2) * 6;
+    const cx = m.x + ux * off, cy = m.y + uy * off;
+    ctx.beginPath();
+    ctx.moveTo(cx - nx * 7, cy - ny * 7);
+    ctx.lineTo(cx + nx * 7, cy + ny * 7);
+    ctx.stroke();
+  }
+}
+
+function drawLab() {
+  const w = labCanvas.width / devicePixelRatio;
+  const h = labCanvas.height / devicePixelRatio;
+  lctx.clearRect(0, 0, w, h);
+
+  // Subtle grid
+  lctx.strokeStyle = 'rgba(148,163,184,0.08)'; lctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 45) { lctx.beginPath(); lctx.moveTo(x, 0); lctx.lineTo(x, h); lctx.stroke(); }
+  for (let y = 0; y < h; y += 45) { lctx.beginPath(); lctx.moveTo(0, y); lctx.lineTo(w, y); lctx.stroke(); }
+
+  const {A, B, C} = labPts;
+  const D = mid(A, B), E = mid(A, C), F = mid(B, C);
+
+  // Fill triangle
+  lctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+  lctx.beginPath(); lctx.moveTo(A.x, A.y); lctx.lineTo(B.x, B.y); lctx.lineTo(C.x, C.y); lctx.closePath(); lctx.fill();
+
+  // Parallelogram DEFB highlight if enabled
+  if (labOpts.para) {
+    lctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+    lctx.beginPath(); lctx.moveTo(D.x, D.y); lctx.lineTo(E.x, E.y); lctx.lineTo(F.x, F.y); lctx.lineTo(B.x, B.y); lctx.closePath(); lctx.fill();
+    lctx.strokeStyle = '#fbbf24'; lctx.lineWidth = 3; lctx.setLineDash([8, 6]);
+    lctx.beginPath(); lctx.moveTo(E.x, E.y); lctx.lineTo(F.x, F.y); lctx.stroke();
+    lctx.setLineDash([]);
+    drawTick(lctx, B, F, 3, '#4ade80');
+    drawTick(lctx, F, C, 3, '#4ade80');
+  }
+
+  // Main triangle edges
+  lctx.strokeStyle = '#e2e8f0'; lctx.lineWidth = 3.5;
+  lctx.beginPath(); lctx.moveTo(A.x, A.y); lctx.lineTo(B.x, B.y); lctx.lineTo(C.x, C.y); lctx.closePath(); lctx.stroke();
+
+  // Base BC highlighted
+  lctx.strokeStyle = '#38bdf8'; lctx.lineWidth = 4.5;
+  lctx.beginPath(); lctx.moveTo(B.x, B.y); lctx.lineTo(C.x, C.y); lctx.stroke();
+
+  // Midpoint ticks on AB and AC
+  drawTick(lctx, A, D, 1, '#f472b6');
+  drawTick(lctx, D, B, 1, '#f472b6');
+  drawTick(lctx, A, E, 2, '#34d399');
+  drawTick(lctx, E, C, 2, '#34d399');
+
+  // Optional 3 midsegments
+  if (labOpts.all3) {
+    lctx.strokeStyle = '#4ade80'; lctx.lineWidth = 4;
+    lctx.beginPath(); lctx.moveTo(D.x, D.y); lctx.lineTo(F.x, F.y); lctx.stroke();
+    lctx.strokeStyle = '#c084fc'; lctx.lineWidth = 4;
+    lctx.beginPath(); lctx.moveTo(E.x, E.y); lctx.lineTo(F.x, F.y); lctx.stroke();
+  }
+
+  // Primary midsegment DE
+  lctx.strokeStyle = '#fbbf24'; lctx.lineWidth = 5;
+  lctx.beginPath(); lctx.moveTo(D.x, D.y); lctx.lineTo(E.x, E.y); lctx.stroke();
+
+  // Corresponding angles highlight
+  if (labOpts.ang) {
+    const drawAngleArc = (V, P1, P2, col) => {
+      let a1 = Math.atan2(P1.y - V.y, P1.x - V.x);
+      let a2 = Math.atan2(P2.y - V.y, P2.x - V.x);
+      let diff = a2 - a1;
+      while (diff > Math.PI) diff -= 2*Math.PI;
+      while (diff < -Math.PI) diff += 2*Math.PI;
+      lctx.strokeStyle = col; lctx.lineWidth = 3;
+      lctx.beginPath();
+      lctx.arc(V.x, V.y, 30, a1, a1 + diff, diff < 0);
+      lctx.stroke();
+    };
+    drawAngleArc(D, A, E, '#c084fc');
+    drawAngleArc(B, A, C, '#c084fc');
+  }
+
+  // Points helper
+  const drawPt = (P, name, color, r=8, dx=0, dy=-16) => {
+    lctx.fillStyle = color;
+    lctx.beginPath(); lctx.arc(P.x, P.y, r, 0, Math.PI*2); lctx.fill();
+    lctx.strokeStyle = '#fff'; lctx.lineWidth = 2; lctx.stroke();
+    lctx.fillStyle = '#fff'; lctx.font = 'bold 22px Segoe UI';
+    lctx.fillText(name, P.x + dx, P.y + dy);
+  };
+  drawPt(A, 'A', '#38bdf8', 10, -8, -18);
+  drawPt(B, 'B', '#38bdf8', 10, -28, 22);
+  drawPt(C, 'C', '#38bdf8', 10, 14, 22);
+  drawPt(D, 'D', '#fbbf24', 8, -32, -4);
+  drawPt(E, 'E', '#fbbf24', 8, 16, -4);
+  if (labOpts.all3 || labOpts.para) drawPt(F, 'F', '#4ade80', 8, -6, 30);
+
+  // Measurements on canvas
+  const deCm = dist(D, E) / PX_PER_CM;
+  const bcCm = dist(B, C) / PX_PER_CM;
+  const ang = angleDeg(A, B, C);
+  const mDE = mid(D, E), mBC = mid(B, C);
+  lctx.fillStyle = '#fbbf24'; lctx.font = 'bold 20px Segoe UI';
+  lctx.fillText(`DE = ${deCm.toFixed(1)} cm`, mDE.x - 55, mDE.y - 12);
+  lctx.fillStyle = '#38bdf8';
+  lctx.fillText(`BC = ${bcCm.toFixed(1)} cm`, mBC.x - 55, mBC.y + 34);
+
+  document.getElementById('m-de').textContent = deCm.toFixed(2) + ' cm';
+  document.getElementById('m-bc').textContent = bcCm.toFixed(2) + ' cm';
+  document.getElementById('m-ratio').textContent = (deCm / (bcCm || 1)).toFixed(2) + '  (ĐÚNG BẰNG 1/2!)';
+  document.getElementById('m-ang1').textContent = ang.toFixed(1) + '°';
+  document.getElementById('m-ang2').textContent = ang.toFixed(1) + '°';
+}
+
+function getMousePos(canvas, evt) {
+  const r = canvas.getBoundingClientRect();
+  const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+  const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+  return { x: cx - r.left, y: cy - r.top };
+}
+labCanvas.addEventListener('mousedown', (e) => {
+  const m = getMousePos(labCanvas, e);
+  for (const k of ['A', 'B', 'C']) {
+    if (dist(m, labPts[k]) < 24) { dragKey = k; break; }
+  }
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragKey) return;
+  const m = getMousePos(labCanvas, e);
+  const w = labCanvas.width / devicePixelRatio, h = labCanvas.height / devicePixelRatio;
+  labPts[dragKey] = { x: Math.max(40, Math.min(w - 40, m.x)), y: Math.max(40, Math.min(h - 40, m.y)) };
+  drawLab();
+});
+window.addEventListener('mouseup', () => { dragKey = null; });
+
+// ================= TAB 2: BVMT LAKE & TREES SIMULATION =================
+const bvmtCanvas = document.getElementById('bvmtCanvas');
+const bctx = bvmtCanvas.getContext('2d');
+let bvmtStep = 0;
+let bvmtDE = 500;
+let revealBc = false;
+
+const BVMT_TEXTS = [
+  "<b>Toàn cảnh:</b> Hồ nước và cụm cây xanh chắn giữa hai điểm B và C. Làm sao đo BC mà không lội hồ, không chặt cây?",
+  "<b>Bước 1:</b> Chọn một điểm mốc <b>A</b> trên bờ đất trống sao cho từ A có thể đo thẳng đến B và đến C.",
+  "<b>Bước 2:</b> Đo đoạn AB trên mặt đất, xác định <b>trung điểm D</b> của đoạn AB (DA = DB).",
+  "<b>Bước 3:</b> Đo đoạn AC trên mặt đất, xác định <b>trung điểm E</b> của đoạn AC (EA = EC).",
+  "<b>Bước 4:</b> Nối DE (nằm hoàn toàn trên bờ đất trống!) và đo trực tiếp được <b>DE = " + bvmtDE + " m</b>.",
+  "<b>Bước 5 (Kết luận):</b> Vì DE là đường trung bình của ΔABC nên <b>BC = 2 × DE</b> — đo chính xác mà bảo vệ trọn vẹn hồ nước & cây xanh!"
+];
+
+function resizeBvmt() {
+  const r = bvmtCanvas.parentElement.getBoundingClientRect();
+  bvmtCanvas.width = r.width * devicePixelRatio;
+  bvmtCanvas.height = r.height * devicePixelRatio;
+  bctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+
+function setBvmtStep(s) {
+  bvmtStep = s;
+  if (s === 5) {
+    revealBc = true;
+    const btn = document.getElementById('btn-reveal-bc');
+    if (btn) btn.textContent = `✅ Đáp số: BC = ${(bvmtDE * 2).toLocaleString('vi-VN')} m`;
+  } else if (s === 0) {
+    revealBc = false;
+    const btn = document.getElementById('btn-reveal-bc');
+    if (btn) btn.textContent = `👁️ Hiện đáp số BC = ${(bvmtDE * 2).toLocaleString('vi-VN')} m`;
+  }
+  document.getElementById('bvmt-step-lbl').textContent = `${bvmtStep}/5`;
+  updateBvmtDesc();
+  drawBvmt();
+}
+bvmtCanvas.style.cursor = 'pointer';
+bvmtCanvas.title = 'Bấm chuột hoặc dùng bút trình chiếu để chạy từng bước 1 → 5';
+bvmtCanvas.addEventListener('click', () => {
+  if (activeTab === 'bvmt') nextBvmtStep();
+});
+function nextBvmtStep() {
+  setBvmtStep(bvmtStep < 5 ? bvmtStep + 1 : 0);
+  if (bvmtStep === 5) chimeSuccess(); else beep(440, 0.08);
+}
+function updateDeSlider(v) {
+  bvmtDE = Number(v);
+  document.getElementById('de-val-lbl').textContent = bvmtDE;
+  revealBc = false;
+  document.getElementById('btn-reveal-bc').textContent = '👁️ Hiện đáp số BC = ?';
+  updateBvmtDesc();
+  drawBvmt();
+}
+function toggleRevealBc() {
+  revealBc = !revealBc;
+  document.getElementById('btn-reveal-bc').textContent = revealBc
+    ? `✅ Đáp số: BC = ${(bvmtDE * 2).toLocaleString('vi-VN')} m`
+    : '👁️ Hiện đáp số BC = ?';
+  if (revealBc) chimeSuccess();
+  drawBvmt();
+}
+function updateBvmtDesc() {
+  const texts = [
+    "<b>Toàn cảnh:</b> Hồ nước và cụm cây xanh chắn giữa hai điểm B và C. Làm sao đo BC mà không lội hồ, không chặt cây?",
+    "<b>Bước 1:</b> Chọn điểm mốc <b>A</b> trên khu đất trống bên bờ sao cho nối được thẳng tới B và C.",
+    "<b>Bước 2:</b> Đo đoạn AB trên bờ, đánh dấu <b>trung điểm D</b> của AB (DA = DB).",
+    "<b>Bước 3:</b> Đo đoạn AC trên bờ, đánh dấu <b>trung điểm E</b> của AC (EA = EC).",
+    `<b>Bước 4:</b> Kéo thước đo đoạn <b>DE = ${bvmtDE} m</b> ngay trên bờ đất trống (không đụng mặt hồ hay cây xanh!).`,
+    `<b>Bước 5 (Kết luận):</b> DE là đường trung bình của ΔABC ⇒ <b>BC = 2 × ${bvmtDE} = ${(bvmtDE*2).toLocaleString('vi-VN')} m</b>! 🌿`
+  ];
+  document.getElementById('bvmt-desc').innerHTML = texts[bvmtStep];
+}
+
+function drawTree(ctx, x, y, s=1) {
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(x - 5*s, y, 10*s, 22*s);
+  ctx.fillStyle = '#15803d';
+  ctx.beginPath(); ctx.arc(x, y - 4*s, 19*s, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#22c55e';
+  ctx.beginPath(); ctx.arc(x - 7*s, y - 10*s, 13*s, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 8*s, y - 8*s, 12*s, 0, Math.PI*2); ctx.fill();
+}
+
+function drawBvmt() {
+  const w = bvmtCanvas.width / devicePixelRatio;
+  const h = bvmtCanvas.height / devicePixelRatio;
+  bctx.clearRect(0, 0, w, h);
+
+  // Land background gradient
+  const grad = bctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#132a1e'); grad.addColorStop(1, '#1a3a2a');
+  bctx.fillStyle = grad; bctx.fillRect(0, 0, w, h);
+
+  const A = { x: w * 0.48, y: h * 0.14 };
+  const B = { x: w * 0.15, y: h * 0.78 };
+  const C = { x: w * 0.85, y: h * 0.78 };
+  const D = mid(A, B), E = mid(A, C);
+
+  // Lake ellipse blocking B-C
+  const cx = (B.x + C.x) / 2, cy = B.y + 8;
+  const rx = (C.x - B.x) * 0.36, ry = h * 0.16;
+  const lgrad = bctx.createRadialGradient(cx - 30, cy - 15, 20, cx, cy, rx);
+  lgrad.addColorStop(0, '#38bdf8'); lgrad.addColorStop(0.7, '#0284c7'); lgrad.addColorStop(1, '#075985');
+  bctx.fillStyle = lgrad;
+  bctx.beginPath(); bctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); bctx.fill();
+  bctx.strokeStyle = '#7dd3fc'; bctx.lineWidth = 3; bctx.stroke();
+
+  // Water ripples
+  bctx.strokeStyle = 'rgba(255,255,255,0.28)'; bctx.lineWidth = 2;
+  for (let i = -1; i <= 1; i++) {
+    bctx.beginPath(); bctx.moveTo(cx - 50 + i*25, cy + i*18); bctx.lineTo(cx + 30 + i*25, cy + i*18); bctx.stroke();
+  }
+  bctx.fillStyle = '#e0f2fe'; bctx.font = 'bold 18px Segoe UI';
+  bctx.fillText('HỒ NƯỚC & CÂY XANH', cx - 102, cy + 5);
+
+  // Trees around lake (BVMT!)
+  drawTree(bctx, cx - rx + 10, cy - ry + 10, 1.1);
+  drawTree(bctx, cx + rx - 18, cy - ry + 12, 1.15);
+  drawTree(bctx, cx - rx * 0.35, cy - ry - 6, 0.95);
+  drawTree(bctx, cx + rx * 0.4, cy - ry - 2, 1.0);
+
+  // Dashed blocked line BC
+  bctx.strokeStyle = bvmtStep >= 5 ? '#4ade80' : '#f87171';
+  bctx.lineWidth = 4; bctx.setLineDash([12, 8]);
+  bctx.beginPath(); bctx.moveTo(B.x, B.y); bctx.lineTo(C.x, C.y); bctx.stroke();
+  bctx.setLineDash([]);
+
+  // Points B and C always visible
+  const dot = (P, lbl, col, dx, dy) => {
+    bctx.fillStyle = col; bctx.beginPath(); bctx.arc(P.x, P.y, 10, 0, Math.PI*2); bctx.fill();
+    bctx.strokeStyle = '#fff'; bctx.lineWidth = 2.5; bctx.stroke();
+    bctx.fillStyle = '#fff'; bctx.font = 'bold 24px Segoe UI'; bctx.fillText(lbl, P.x + dx, P.y + dy);
+  };
+  dot(B, 'B', '#ef4444', -34, 8);
+  dot(C, 'C', '#ef4444', 18, 8);
+
+  if (bvmtStep >= 1) {
+    bctx.strokeStyle = '#e2e8f0'; bctx.lineWidth = 3.5;
+    bctx.beginPath(); bctx.moveTo(A.x, A.y); bctx.lineTo(B.x, B.y); bctx.stroke();
+    bctx.beginPath(); bctx.moveTo(A.x, A.y); bctx.lineTo(C.x, C.y); bctx.stroke();
+    dot(A, 'A (Điểm mốc)', '#38bdf8', 16, 6);
+  }
+  if (bvmtStep >= 2) {
+    drawTick(bctx, A, D, 1, '#fbbf24');
+    drawTick(bctx, D, B, 1, '#fbbf24');
+    dot(D, 'D', '#fbbf24', -34, 4);
+  }
+  if (bvmtStep >= 3) {
+    drawTick(bctx, A, E, 2, '#34d399');
+    drawTick(bctx, E, C, 2, '#34d399');
+    dot(E, 'E', '#fbbf24', 18, 4);
+  }
+  if (bvmtStep >= 4) {
+    bctx.strokeStyle = '#fbbf24'; bctx.lineWidth = 5.5;
+    bctx.beginPath(); bctx.moveTo(D.x, D.y); bctx.lineTo(E.x, E.y); bctx.stroke();
+    const mDE = mid(D, E);
+    bctx.fillStyle = '#0b1628';
+    bctx.fillRect(mDE.x - 90, mDE.y - 42, 180, 34);
+    bctx.strokeStyle = '#fbbf24'; bctx.lineWidth = 2; bctx.strokeRect(mDE.x - 90, mDE.y - 42, 180, 34);
+    bctx.fillStyle = '#fbbf24'; bctx.font = 'bold 21px Segoe UI';
+    bctx.fillText(`DE = ${bvmtDE} m`, mDE.x - 68, mDE.y - 17);
+  }
+
+  // BC label banner at bottom
+  const bcText = (bvmtStep >= 5 || revealBc)
+    ? `BC = 2 × ${bvmtDE} = ${(bvmtDE * 2).toLocaleString('vi-VN')} m`
+    : `BC = ? m (Không thể đo trực tiếp)`;
+  bctx.fillStyle = (bvmtStep >= 5 || revealBc) ? '#14532d' : '#7f1d1d';
+  bctx.fillRect(cx - 195, h - 56, 390, 42);
+  bctx.strokeStyle = (bvmtStep >= 5 || revealBc) ? '#4ade80' : '#fca5a5';
+  bctx.lineWidth = 2.5; bctx.strokeRect(cx - 195, h - 56, 390, 42);
+  bctx.fillStyle = '#fff'; bctx.font = 'bold 22px Segoe UI';
+  bctx.textAlign = 'center';
+  bctx.fillText(bcText, cx, h - 28);
+  bctx.textAlign = 'left';
+}
+
+// ================= TAB 3: GAME 4 QUESTIONS + 6 GROUPS =================
+const QUESTIONS = [
+  {
+    tag: "CÂU 1 / 4 — NHẬN BIẾT ĐỊNH NGHĨA",
+    prompt: "Trong một tam giác có bao nhiêu đường trung bình?",
+    opts: ["A. 1 đường trung bình", "B. 3 đường trung bình", "C. 2 đường trung bình", "D. 6 đường trung bình"],
+    ans: 1,
+    explain: "✅ Đáp án B! Mỗi tam giác có 3 cạnh ⇒ có 3 trung điểm ⇒ nối từng cặp 2 trung điểm tạo thành đúng 3 đường trung bình!",
+    svg: `<svg viewBox="0 0 260 220" width="250" height="210">
+      <polygon points="130,20 30,195 230,195" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+      <line x1="80" y1="107" x2="180" y2="107" stroke="#fbbf24" stroke-width="4"/>
+      <line x1="80" y1="107" x2="130" y2="195" stroke="#4ade80" stroke-width="4"/>
+      <line x1="180" y1="107" x2="130" y2="195" stroke="#c084fc" stroke-width="4"/>
+      <circle cx="80" cy="107" r="5" fill="#fbbf24"/><circle cx="180" cy="107" r="5" fill="#fbbf24"/><circle cx="130" cy="195" r="5" fill="#4ade80"/>
+      <text x="124" y="15" fill="#fff" font-size="16" font-weight="bold">A</text>
+      <text x="14" y="205" fill="#fff" font-size="16" font-weight="bold">B</text>
+      <text x="234" y="205" fill="#fff" font-size="16" font-weight="bold">C</text>
+    </svg>`
+  },
+  {
+    tag: "CÂU 2 / 4 — TÍNH ĐỘ DÀI XUÔI",
+    prompt: "Cho ΔABC có I, K lần lượt là trung điểm của AB và AC. Biết BC = 10 cm. Độ dài đoạn thẳng IK bằng:",
+    opts: ["A. 4 cm", "B. 5 cm", "C. 10 cm", "D. 20 cm"],
+    ans: 1,
+    explain: "✅ Đáp án B! Vì IK là đường trung bình của ΔABC nên IK = ½ · BC = ½ · 10 = 5 (cm).",
+    svg: `<svg viewBox="0 0 260 220" width="250" height="210">
+      <polygon points="120,25 30,190 230,190" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+      <line x1="75" y1="107" x2="175" y2="107" stroke="#fbbf24" stroke-width="4.5"/>
+      <circle cx="75" cy="107" r="5" fill="#fbbf24"/><circle cx="175" cy="107" r="5" fill="#fbbf24"/>
+      <text x="115" y="18" fill="#fff" font-size="16" font-weight="bold">A</text>
+      <text x="14" y="200" fill="#fff" font-size="16" font-weight="bold">B</text>
+      <text x="234" y="200" fill="#fff" font-size="16" font-weight="bold">C</text>
+      <text x="54" y="110" fill="#fbbf24" font-size="16" font-weight="bold">I</text>
+      <text x="184" y="110" fill="#fbbf24" font-size="16" font-weight="bold">K</text>
+      <text x="112" y="98" fill="#fbbf24" font-size="16" font-weight="bold">?</text>
+      <text x="100" y="212" fill="#38bdf8" font-size="17" font-weight="bold">10 cm</text>
+    </svg>`
+  },
+  {
+    tag: "CÂU 3 / 4 — BÀI 4.6a SGK (TÍNH NGƯỢC)",
+    prompt: "Cho ΔDEF có H là trung điểm DF, K là trung điểm EF. Biết HK = 3 cm. Độ dài x = DE bằng:",
+    opts: ["A. 1,5 cm", "B. 3 cm", "C. 6 cm", "D. 9 cm"],
+    ans: 2,
+    explain: "✅ Đáp án C! HK là đường trung bình của ΔDEF ⇒ HK = ½ · DE ⇒ x = DE = 2 · HK = 2 · 3 = 6 (cm).",
+    svg: `<svg viewBox="0 0 260 220" width="250" height="210">
+      <polygon points="130,25 35,190 225,190" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+      <line x1="82" y1="107" x2="177" y2="107" stroke="#fbbf24" stroke-width="4.5"/>
+      <circle cx="82" cy="107" r="5" fill="#fbbf24"/><circle cx="177" cy="107" r="5" fill="#fbbf24"/>
+      <text x="125" y="18" fill="#fff" font-size="16" font-weight="bold">F</text>
+      <text x="16" y="200" fill="#fff" font-size="16" font-weight="bold">D</text>
+      <text x="230" y="200" fill="#fff" font-size="16" font-weight="bold">E</text>
+      <text x="58" y="112" fill="#fbbf24" font-size="16" font-weight="bold">H</text>
+      <text x="186" y="112" fill="#fbbf24" font-size="16" font-weight="bold">K</text>
+      <text x="115" y="98" fill="#fbbf24" font-size="17" font-weight="bold">3</text>
+      <text x="122" y="212" fill="#38bdf8" font-size="18" font-weight="bold">x = ?</text>
+    </svg>`
+  },
+  {
+    tag: "CÂU 4 / 4 — BÀI 4.6b SGK (CHÚ Ý ĐẢO)",
+    prompt: "Cho ΔABC vuông tại A có M là trung điểm AB (AM = BM = 3), MN ⊥ AB (N ∈ BC). Biết NC = 5. Độ dài y = BN bằng:",
+    opts: ["A. y = 5", "B. y = 3", "C. y = 6", "D. y = 10"],
+    ans: 0,
+    explain: "✅ Đáp án A! Vì MN ⊥ AB và AC ⊥ AB ⇒ MN // AC. Lại có M là trung điểm AB ⇒ Theo Chú ý đảo, N là trung điểm BC ⇒ y = BN = NC = 5!",
+    svg: `<svg viewBox="0 0 260 220" width="250" height="210">
+      <polygon points="45,30 45,190 225,190" fill="rgba(56,189,248,0.12)" stroke="#e2e8f0" stroke-width="3"/>
+      <rect x="45" y="176" width="14" height="14" fill="none" stroke="#38bdf8" stroke-width="2"/>
+      <line x1="45" y1="110" x2="135" y2="110" stroke="#fbbf24" stroke-width="4"/>
+      <rect x="45" y="98" width="12" height="12" fill="none" stroke="#fbbf24" stroke-width="2"/>
+      <circle cx="45" cy="110" r="5" fill="#fbbf24"/><circle cx="135" cy="110" r="5" fill="#fbbf24"/>
+      <text x="38" y="22" fill="#fff" font-size="16" font-weight="bold">B</text>
+      <text x="24" y="200" fill="#fff" font-size="16" font-weight="bold">A</text>
+      <text x="230" y="200" fill="#fff" font-size="16" font-weight="bold">C</text>
+      <text x="18" y="116" fill="#fbbf24" font-size="16" font-weight="bold">M</text>
+      <text x="145" y="110" fill="#fbbf24" font-size="16" font-weight="bold">N</text>
+      <text x="26" y="75" fill="#94a3b8" font-size="14">3</text>
+      <text x="26" y="155" fill="#94a3b8" font-size="14">3</text>
+      <text x="98" y="64" fill="#38bdf8" font-size="17" font-weight="bold">y=?</text>
+      <text x="186" y="150" fill="#4ade80" font-size="17" font-weight="bold">5</text>
+    </svg>`
+  }
+];
+
+let curQ = 0, qRevealed = false, tLeft = 15, tInt = null;
+const scores = [0, 0, 0, 0, 0, 0];
+
+function renderQ() {
+  clearInterval(tInt); tLeft = 15; qRevealed = false;
+  updateTimerUI();
+  const q = QUESTIONS[curQ];
+  document.getElementById('g-qnum').textContent = q.tag;
+  document.getElementById('g-prompt').textContent = q.prompt;
+  document.getElementById('g-fig').innerHTML = q.svg;
+  const ex = document.getElementById('g-explain');
+  ex.textContent = q.explain; ex.classList.remove('show');
+  const box = document.getElementById('g-opts');
+  box.innerHTML = '';
+  q.opts.forEach((txt, idx) => {
+    const d = document.createElement('div');
+    d.className = 'opt-card';
+    d.textContent = txt;
+    d.onclick = () => revealAnswer();
+    box.appendChild(d);
+  });
+}
+function revealAnswer() {
+  if (qRevealed) return;
+  qRevealed = true; clearInterval(tInt);
+  const q = QUESTIONS[curQ];
+  document.querySelectorAll('#g-opts .opt-card').forEach((el, idx) => {
+    if (idx === q.ans) el.classList.add('correct'); else el.classList.add('dim');
+  });
+  document.getElementById('g-explain').classList.add('show');
+  chimeSuccess();
+}
+function nextQ() { curQ = (curQ + 1) % QUESTIONS.length; renderQ(); }
+function prevQ() { curQ = (curQ - 1 + QUESTIONS.length) % QUESTIONS.length; renderQ(); }
+function updateTimerUI() {
+  const el = document.getElementById('g-timer');
+  el.textContent = tLeft;
+  el.classList.toggle('urgent', tLeft <= 5 && tLeft > 0);
+}
+function startTimer() {
+  clearInterval(tInt);
+  if (tLeft <= 0) tLeft = 15;
+  tInt = setInterval(() => {
+    tLeft--;
+    updateTimerUI();
+    if (tLeft > 0 && tLeft <= 5) beep(880, 0.08);
+    if (tLeft <= 0) { clearInterval(tInt); beep(300, 0.35, 'sawtooth'); }
+  }, 1000);
+}
+function resetTimer() { clearInterval(tInt); tLeft = 15; updateTimerUI(); }
+
+function renderScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement('div');
+    c.className = 'grp-card';
+    c.innerHTML = `
+      <div class="gname">NHÓM ${i+1}</div>
+      <div class="gpts" id="sc-${i}">${scores[i]}</div>
+      <div class="grp-btns">
+        <button class="btn-plus" onclick="addScore(${i}, 10)">+10</button>
+        <button class="btn-minus" onclick="addScore(${i}, -10)">-10</button>
+      </div>`;
+    sb.appendChild(c);
+  }
+}
+function addScore(i, delta) {
+  scores[i] = Math.max(0, scores[i] + delta);
+  document.getElementById('sc-' + i).textContent = scores[i];
+  if (delta > 0) beep(740, 0.1);
+}
+
+// ================= TAB 4: GALLERY 6 GROUPS + QR =================
+function initGallery() {
+  const grid = document.getElementById('galleryGrid');
+  const tags = ['Tam giác nhọn', 'Tam giác nhọn', 'Tam giác vuông', 'Tam giác vuông', 'Tam giác tù', 'Tam giác tù'];
+  for (let i = 0; i < 6; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.innerHTML = `
+      <span class="s-lbl">Nhóm ${i+1} (${tags[i]})</span>
+      <div style="color:#94a3b8;font-size:14px;margin-top:16px;">📷 Bấm để tải ảnh sản phẩm<br>gấp & vẽ đường trung bình</div>
+      <input type="file" accept="image/*" style="display:none">`;
+    const inp = slot.querySelector('input');
+    slot.onclick = () => inp.click();
+    inp.onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        slot.innerHTML = `<span class="s-lbl">Nhóm ${i+1} (${tags[i]})</span><img src="${reader.result}" alt="Nhóm ${i+1}">`;
+      };
+      reader.readAsDataURL(f);
+    };
+    grid.appendChild(slot);
+  }
+}
+
+function updateQr() {
+  const url = encodeURIComponent(document.getElementById('qrUrlInput').value.trim() || 'https://edustudio-gamma.vercel.app/labs/toan8-duong-trung-binh-8a1.html');
+  document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${url}`;
+}
+
+// ================= INIT =================
+window.addEventListener('resize', () => {
+  if (activeTab === 'lab') { resizeLab(); drawLab(); }
+  if (activeTab === 'bvmt') { resizeBvmt(); drawBvmt(); }
+});
+resizeLab(); setPreset('acute');
+renderQ(); renderScoreboard(); initGallery(); updateQr();
+
+// ================= EDSTO INTEGRATION HELPERS =================
+function selectTabByName(tabName) {
+  const valid = ['lab', 'bvmt', 'game', 'qr'];
+  if (!valid.includes(tabName)) return;
+  const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+  switchTab(tabName, btn);
+}
+
+function toggleLabFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+
+function openSlidesFromLab() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'edsto-open-slides' }, '*');
+  } else {
+    window.location.href = 'toan8-bai16-trinh-chieu-ncbh.html';
+  }
+}
+
+function goBackToEdsto() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'edsto-close-modal' }, '*');
+  } else {
+    window.location.href = '../index.html';
+  }
+}
+
+window.addEventListener('message', (ev) => {
+  if (!ev || !ev.data) return;
+  if (ev.data.type === 'edsto-switch-tab' && ev.data.tab) {
+    selectTabByName(ev.data.tab);
+  } else if (ev.data.type === 'edsto-clicker-key' && ev.data.key) {
+    handleClickerKey(ev.data.key);
+  }
+});
+
+// Hide duplicate header buttons when embedded inside slideshow drawer
+(function initEdstoMode() {
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode');
+  if (mode === 'drawer') {
+    const bSlide = document.getElementById('btnOpenSlidesFromLab');
+    const bBack = document.getElementById('btnBackEdsto');
+    if (bSlide) bSlide.style.display = 'none';
+    if (bBack) bBack.textContent = '✕ Về Slide';
+  }
+  const initTab = params.get('tab');
+  if (initTab) {
+    setTimeout(() => selectTabByName(initTab), 60);
+  }
+})();
+
+</script>
+</body>
+</html>

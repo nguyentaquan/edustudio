@@ -16,7 +16,7 @@ import { SpeedQuizGame } from './games/speed_quiz.js';
 import { GuessObjectGame } from './games/guess_object.js';
 import { QuestionImporter } from './studio/question_importer.js';
 import { VideoStudioScaffold } from './studio/video_scaffold.js';
-import { SmartTKBUI } from './tkb-ui.js?v=3.10.63';
+import { VietSchoolTKBUI } from './tkb-vietschool-ui.js?v=4.0.0';
 
 class EduStudioApp {
         syncVersionLabels() {
@@ -3212,6 +3212,17 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
     initLabRepoData() {
         return [
             {
+                id: 'lab_toan8_bai16_ncbh',
+                title: 'Mô Phỏng Hình Học Động: Đường Trung Bình Của Tam Giác (4 Tab NCBH 8A1)',
+                subject: 'Toán học 8 (KNTT) — Tiết mẫu NCBH 8A1',
+                grade: 'THCS - Lớp 8',
+                category: 'math',
+                toolsCount: 4,
+                badge: '⭐ NCBH 8A1 • 2.1TC1a',
+                externalUrl: 'labs/toan8-duong-trung-binh-8a1.html',
+                desc: 'Trọn bộ 4 Tab tương tác: (1) Kéo đỉnh tam giác động kiểm chứng DE // BC & DE = ½BC, (2) Đo khoảng cách hồ nước & Giáo dục BVMT, (3) Game 6 nhóm bấm giờ tính điểm, (4) Triển lãm sản phẩm & Mã QR (2.2TC1a).'
+            },
+            {
                 id: 'lab_1',
                 title: 'Đo Điện Trở Dây Dẫn & Kiểm Chứng Định Luật Ôm',
                 subject: 'Vật lý 9 / KHTN 8 (KNTT)',
@@ -3336,6 +3347,23 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
 
     initPPTRepoData() {
         return [
+            {
+                id: 'ppt_toan8_bai16_ncbh',
+                title: 'Toán 8 — Bài 16: Đường Trung Bình Của Tam Giác (Tiết mẫu NCBH 8A1)',
+                slides: 14,
+                subject: 'Toán học',
+                grade: 'Lớp 8A1',
+                category: 'math',
+                author: 'Thầy Nguyễn Tá Quan',
+                school: 'THCS Bán trú Canh Thuận',
+                badge: '📐',
+                verified: true,
+                externalUrl: 'labs/toan8-bai16-trinh-chieu-ncbh.html',
+                labUrl: 'labs/toan8-duong-trung-binh-8a1.html',
+                downloadPptxUrl: 'labs/assets/toan8_bai16_ncbh/02_Slide_NCBH_Bai16_DuongTrungBinh_ClickTungBuoc.pptx',
+                desc: 'Bài giảng 14 Slide 16:9 thiết kế Click từng bước như viết bảng (tương thích bút điều khiển từ xa), tích hợp trực tiếp Mô phỏng 4 Tab, Game 6 nhóm, Giáo dục BVMT và Mã QR (2.2TC1a).',
+                gradient: 'linear-gradient(135deg, #0b1e3b, #0284c7)'
+            },
             {
                 id: 'ppt_1',
                 title: 'HĐTN 8: Tự Hào Truyền Thống Quê Hương & Bản Thân',
@@ -3986,12 +4014,12 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
                         <button class="btn-mini-action btn-play-ppt" data-id="${item.id}" style="flex: 1.2; justify-content: center; background:#1d4ed8; color:#ffffff; font-weight: 700;">
                             <span>▶</span> <span>Trình Chiếu</span>
                         </button>
-                        <button class="btn-mini-action btn-customize-ppt" data-id="${item.id}" style="flex: 1; justify-content: center; background:#eff6ff; color:#1d4ed8; font-weight: 700;" title="Nạp bài giảng vào xưởng để chỉnh sửa theo ý mình">
-                            <span>✏️</span> <span>Tùy Biến</span>
+                        <button class="btn-mini-action btn-customize-ppt" data-id="${item.id}" style="flex: 1; justify-content: center; background:#eff6ff; color:#1d4ed8; font-weight: 700;" title="${item.labUrl ? 'Mở Mô phỏng 4 Tab đi kèm bài giảng' : 'Nạp bài giảng vào xưởng để chỉnh sửa theo ý mình'}">
+                            <span>${item.labUrl ? '📐' : '✏️'}</span> <span>${item.labUrl ? 'Mô Phỏng' : 'Tùy Biến'}</span>
                         </button>
                     </div>
-                    <button class="btn-mini-action btn-download-ppt" data-id="${item.id}" style="width: 100%; justify-content: center;" title="Tải file PPTX hoặc HTML5 Offline (Áp dụng phân quyền hệ thống)">
-                        <span>📥</span> <span>Tải Bài Giảng Offline</span>
+                    <button class="btn-mini-action btn-download-ppt" data-id="${item.id}" style="width: 100%; justify-content: center;" title="${item.downloadPptxUrl ? 'Tải file PowerPoint (.pptx) gốc trực tiếp' : 'Tải file PPTX hoặc HTML5 Offline (Áp dụng phân quyền hệ thống)'}">
+                        <span>📥</span> <span>${item.downloadPptxUrl ? 'Tải PPTX Gốc' : 'Tải Bài Giảng Offline'}</span>
                     </button>
                 </div>
             </div>
@@ -4002,7 +4030,11 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
                 const id = e.currentTarget.dataset.id;
                 const p = this.pptRepo.find(x => x.id === id);
                 if (p) {
-                    this.startSlideShowForRepo(p);
+                    if (p.externalUrl && typeof window.openEdstoInteractiveModal === 'function') {
+                        window.openEdstoInteractiveModal(p.externalUrl, p.title);
+                    } else {
+                        this.startSlideShowForRepo(p);
+                    }
                 }
             });
         });
@@ -4012,7 +4044,11 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
                 const id = e.currentTarget.dataset.id;
                 const p = this.pptRepo.find(x => x.id === id);
                 if (p) {
-                    this.loadPPTIntoStudio(p);
+                    if (p.labUrl && typeof window.openEdstoInteractiveModal === 'function') {
+                        window.openEdstoInteractiveModal(p.labUrl, 'Mô phỏng 4 Tab — ' + p.title);
+                    } else {
+                        this.loadPPTIntoStudio(p);
+                    }
                 }
             });
         });
@@ -4021,6 +4057,16 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
             btn.addEventListener('click', (e) => {
                 const id = e.currentTarget.dataset.id;
                 const p = this.pptRepo.find(x => x.id === id);
+                if (p && p.downloadPptxUrl) {
+                    const a = document.createElement('a');
+                    a.href = p.downloadPptxUrl;
+                    a.download = p.downloadPptxUrl.split('/').pop();
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    this.showToast('📥 Đang tải xuống bản PowerPoint (.pptx) gốc của Tiết mẫu NCBH 8A1!', 3000);
+                    return;
+                }
                 this.enforceSaveAndExportTier(
                     null,
                     () => {
@@ -8854,7 +8900,8 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
         grid.innerHTML = filtered.map((lab, idx) => {
             let catIcon = '🧪';
             let catColor = '#059669';
-            if (lab.category === 'physics') { catIcon = '⚡'; catColor = '#1d4ed8'; }
+            if (lab.category === 'math') { catIcon = '📐'; catColor = '#0284c7'; }
+            else if (lab.category === 'physics') { catIcon = '⚡'; catColor = '#1d4ed8'; }
             else if (lab.category === 'chemistry') { catIcon = '🧪'; catColor = '#d97706'; }
             else if (lab.category === 'biology') { catIcon = '🔬'; catColor = '#16a34a'; }
             else if (lab.category === 'stem') { catIcon = '🚀'; catColor = '#7c3aed'; }
@@ -8887,8 +8934,8 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
                         <button class="btn-mini-action btn-enter-lab-exp" data-id="${lab.id}" style="flex: 1.2; justify-content: center; background: ${catColor}; color: #ffffff; font-weight: 700; font-size: 0.75rem; border: none;" title="Vào phòng thực hành và thao tác thí nghiệm ảo">
                             <span>🧪</span> <span>Vào Phòng TN</span>
                         </button>
-                        <button class="btn-mini-action btn-export-lab-pkg" data-id="${lab.id}" style="flex: 1; justify-content: center; background: #fdf4ff; color: #9333ea; border-color: #d8b4fe; font-size: 0.72rem;" title="Tải gói SCORM Thí nghiệm ảo chạy Offline (Trừ lượt Demo)">
-                            <span>📦</span> <span>Gói 10k</span>
+                        <button class="btn-mini-action btn-export-lab-pkg" data-id="${lab.id}" style="flex: 1; justify-content: center; background: ${lab.externalUrl ? '#eff6ff' : '#fdf4ff'}; color: ${lab.externalUrl ? '#1d4ed8' : '#9333ea'}; border-color: ${lab.externalUrl ? '#93c5fd' : '#d8b4fe'}; font-size: 0.72rem; font-weight: 700;" title="${lab.externalUrl ? 'Mở Mô phỏng ở tab riêng toàn màn hình' : 'Tải gói SCORM Thí nghiệm ảo chạy Offline (Trừ lượt Demo)'}">
+                            <span>${lab.externalUrl ? '↗' : '📦'}</span> <span>${lab.externalUrl ? 'Mở Toàn Trang' : 'Gói 10k'}</span>
                         </button>
                     </div>
                 </div>
@@ -8901,6 +8948,10 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
                 const labId = e.currentTarget.dataset.id;
                 const lab = this.labRepo.find(x => x.id === labId);
                 sound.playFanfare();
+                if (lab && lab.externalUrl && typeof window.openEdstoInteractiveModal === 'function') {
+                    window.openEdstoInteractiveModal(lab.externalUrl, lab.title);
+                    return;
+                }
                 this.viewingLab = lab;
                 this.switchTab('lab-studio');
                 const titleEl = document.getElementById('labActiveTitle');
@@ -8918,6 +8969,10 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
             btn.addEventListener('click', (e) => {
                 const labId = e.currentTarget.dataset.id;
                 const lab = this.labRepo.find(x => x.id === labId);
+                if (lab && lab.externalUrl) {
+                    window.open(lab.externalUrl, '_blank', 'noopener');
+                    return;
+                }
                 this.consumeDemoPackageUse(lab?.title || "Bài Thí Nghiệm Ảo");
             });
         });
@@ -8926,12 +8981,12 @@ Toàn bộ quyền hạn và giao diện đã được đồng bộ chuẩn xác
 
     initTKBModule() {
         try {
-            this.tkbUI = new SmartTKBUI(this);
+            this.tkbUI = new VietSchoolTKBUI(this);
             this.tkbUI.init();
             window.smartTKBUI = this.tkbUI;
-            console.log("Xưởng Xếp TKB Thông Minh GDPT 2018 đã sẵn sàng!");
+            console.log("Phân TKB VietSchool Pro v4.0 (EduStudio) đã sẵn sàng!");
         } catch(e) {
-            console.warn("Lỗi khởi tạo SmartTKBUI:", e);
+            console.warn("Lỗi khởi tạo VietSchoolTKBUI:", e);
         }
     }
 
