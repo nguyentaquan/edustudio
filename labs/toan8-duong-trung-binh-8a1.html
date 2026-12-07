@@ -19,6 +19,7 @@
     --border: rgba(148, 163, 184, 0.25);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { overflow-x: hidden; max-width: 100%; }
   body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background: var(--bg);
@@ -28,6 +29,8 @@
     flex-direction: column;
     overflow: hidden;
     user-select: none;
+    -webkit-user-select: none;
+    max-width: 100vw;
   }
   header {
     background: linear-gradient(90deg, #0f2544, #173761, #0f2544);
@@ -83,7 +86,7 @@
     align-items: center;
     justify-content: center;
   }
-  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
   canvas:active { cursor: grabbing; }
   .side-panel {
     width: 390px;
@@ -354,20 +357,36 @@
   .hdr-util-btn.accent { background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.65); color: #fde68a; }
   .hdr-util-btn.accent:hover { background: rgba(251,191,36,0.32); }
   @media (max-width: 960px) {
-    body { height: auto; min-height: 100vh; overflow-y: auto; }
-    header { flex-direction: column; align-items: flex-start; padding: 10px 12px; gap: 8px; }
-    .brand h1 { font-size: 15px; }
-    .brand span { font-size: 11.5px; }
-    .tab-btn { padding: 7px 10px; font-size: 13px; }
-    main { overflow: visible; }
-    .tab-pane { height: auto; padding: 10px; }
-    .tab-pane.active { flex-direction: column; }
-    .canvas-wrap { min-height: 360px; height: 380px; }
-    .side-panel, .qr-side { width: 100%; }
-    .q-body { flex-direction: column; }
-    .q-fig-box { width: 100%; }
-    .scoreboard { grid-template-columns: repeat(3, 1fr); }
-    .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+    body { height: auto; min-height: 100dvh; overflow-y: auto; overflow-x: hidden; }
+    header { flex-direction: column; align-items: stretch; padding: 8px 10px; gap: 7px; }
+    .brand { width: 100%; }
+    .brand h1 { font-size: 13.5px; white-space: normal; line-height: 1.3; }
+    .brand span { font-size: 11px; white-space: normal; line-height: 1.3; }
+    nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+    .tab-btn { padding: 8px 6px; font-size: 12.5px; text-align: center; white-space: normal; line-height: 1.2; }
+    .hdr-actions { width: 100%; justify-content: space-between; }
+    .hdr-util-btn { flex: 1; text-align: center; padding: 6px 8px; font-size: 12px; }
+    main { overflow: visible; width: 100%; }
+    .tab-pane { height: auto; padding: 8px; width: 100%; }
+    .tab-pane.active { flex-direction: column; gap: 10px; }
+    .canvas-wrap { min-height: 310px; height: 54vw; max-height: 410px; width: 100%; }
+    .side-panel, .qr-side, .gallery-wrap { width: 100%; padding: 12px; }
+    .metric .val { font-size: 18px; }
+    .ctrl-btn { font-size: 13.5px; padding: 9px 10px; }
+    .q-header { flex-direction: column; align-items: stretch; }
+    .q-pill { text-align: center; font-size: 14px; }
+    .timer-box { justify-content: center; }
+    .q-body { flex-direction: column; gap: 12px; }
+    .q-prompt { font-size: 17px; }
+    .opts-grid { grid-template-columns: 1fr; gap: 8px; }
+    .opt-card { font-size: 16px; padding: 11px 12px; }
+    .explain-bar { font-size: 15px; }
+    .q-fig-box { width: 100%; min-height: 190px; }
+    .scoreboard { grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
+    .grp-card .gpts { font-size: 20px; }
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .slot { min-height: 130px; }
+    .qr-frame img { width: 190px; height: 190px; }
   }
 
 </style>
@@ -396,8 +415,8 @@
   <section id="tab-lab" class="tab-pane active">
     <div class="canvas-wrap">
       <canvas id="labCanvas"></canvas>
-      <div style="position:absolute;bottom:10px;left:14px;font-size:14px;color:#cbd5e1;background:rgba(11,22,40,0.8);padding:6px 12px;border-radius:8px;">
-        💡 <b>Thao tác:</b> Kéo trực tiếp các đỉnh <b>A, B, C</b> trên màn hình để kiểm chứng tính chất đúng với MỌI tam giác!
+      <div style="position:absolute;bottom:6px;left:8px;right:8px;font-size:12.5px;color:#cbd5e1;background:rgba(11,22,40,0.82);padding:5px 10px;border-radius:8px;pointer-events:none;text-align:center;">
+        💡 <b>Thao tác:</b> Chạm &amp; kéo trực tiếp các đỉnh <b>A, B, C</b> để kiểm chứng tính chất đúng với MỌI tam giác!
       </div>
     </div>
     <aside class="side-panel">
@@ -620,32 +639,67 @@ function chimeSuccess() {
 const labCanvas = document.getElementById('labCanvas');
 const lctx = labCanvas.getContext('2d');
 let labPts = { A: {x: 340, y: 110}, B: {x: 140, y: 460}, C: {x: 680, y: 460} };
-const PX_PER_CM = 45; // 540px = 12cm
+let currentPxPerCm = 45; // Tự động co giãn chuẩn tỉ lệ trên cả TV lẫn Điện thoại
+let activePreset = 'acute';
 let dragKey = null;
+let activePointerId = null;
 const labOpts = { all3: false, para: false, ang: true };
 
 function resizeLab() {
   const r = labCanvas.parentElement.getBoundingClientRect();
-  labCanvas.width = r.width * devicePixelRatio;
-  labCanvas.height = r.height * devicePixelRatio;
+  if (!r.width || !r.height) return;
+  const oldW = labCanvas.width / devicePixelRatio;
+  const oldH = labCanvas.height / devicePixelRatio;
+  labCanvas.width = Math.round(r.width * devicePixelRatio);
+  labCanvas.height = Math.round(r.height * devicePixelRatio);
   lctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  // Nếu xoay màn hình (đổi chiều rộng > 20px), tự cân chỉnh lại điểm nằm gọn trong khung
+  if (oldW > 0 && Math.abs(oldW - r.width) > 20) {
+    setPreset(activePreset);
+  }
 }
 
 function setPreset(kind) {
+  activePreset = kind || 'acute';
   const w = labCanvas.width / devicePixelRatio;
   const h = labCanvas.height / devicePixelRatio;
-  const cx = w / 2, baseY = h * 0.78;
+  if (!w || !h) return;
+  const isCompact = w < 520;
+  const padX = isCompact ? 34 : 55;
+  const topY = isCompact ? 34 : 48;
+  const baseY = h - (isCompact ? 62 : 76);
+  const availW = Math.max(160, w - padX * 2);
+  const availH = Math.max(120, baseY - topY);
+  const cx = w / 2;
+
   if (kind === 'acute') {
-    // BC = 12 cm (540px), DE = 6 cm
-    labPts = { A: {x: cx - 40, y: baseY - 340}, B: {x: cx - 270, y: baseY}, C: {x: cx + 270, y: baseY} };
+    // BC = 12 cm, DE = 6 cm, chiều cao ~ 7.5 cm
+    currentPxPerCm = Math.min(45, availW / 12, availH / 7.5);
+    const halfBC = 6 * currentPxPerCm;
+    const triH = 7.5 * currentPxPerCm;
+    labPts = {
+      A: { x: cx - 0.9 * currentPxPerCm, y: baseY - triH },
+      B: { x: cx - halfBC, y: baseY },
+      C: { x: cx + halfBC, y: baseY }
+    };
   } else if (kind === 'right') {
-    // Right at A, BC = 10 cm (450px): A=(cx - 63, baseY - 216), check: AB=270(6cm), AC=360(8cm), BC=450(10cm)
-    labPts = { A: {x: cx - 63, y: baseY - 216}, B: {x: cx - 225, y: baseY}, C: {x: cx + 225, y: baseY} };
+    // Vuông tại A, AB = 6 cm, AC = 8 cm, BC = 10 cm, chiều cao AH = 4.8 cm
+    currentPxPerCm = Math.min(45, availW / 10, availH / 5.2);
+    const halfBC = 5 * currentPxPerCm;
+    labPts = {
+      A: { x: cx - 1.4 * currentPxPerCm, y: baseY - 4.8 * currentPxPerCm },
+      B: { x: cx - halfBC, y: baseY },
+      C: { x: cx + halfBC, y: baseY }
+    };
   } else {
-    // Obtuse at A, BC = 14 cm (630px -> scale fits cleanly)
-    const half = Math.min(315, w * 0.42);
-    const scale = half / 315;
-    labPts = { A: {x: cx - 45 * scale, y: baseY - 190 * scale}, B: {x: cx - half, y: baseY}, C: {x: cx + half, y: baseY} };
+    // Tù tại A, BC = 14 cm, DE = 7 cm, chiều cao ~ 4.2 cm
+    currentPxPerCm = Math.min(45, availW / 14, availH / 4.6);
+    const halfBC = 7 * currentPxPerCm;
+    labPts = {
+      A: { x: cx - 1.0 * currentPxPerCm, y: baseY - 4.2 * currentPxPerCm },
+      B: { x: cx - halfBC, y: baseY },
+      C: { x: cx + halfBC, y: baseY }
+    };
   }
   drawLab();
 }
@@ -754,30 +808,41 @@ function drawLab() {
     drawAngleArc(B, A, C, '#c084fc');
   }
 
-  // Points helper
-  const drawPt = (P, name, color, r=8, dx=0, dy=-16) => {
-    lctx.fillStyle = color;
-    lctx.beginPath(); lctx.arc(P.x, P.y, r, 0, Math.PI*2); lctx.fill();
+  // Points helper (hỗ trợ cả TV lớn và màn hình cảm ứng điện thoại)
+  const isCompact = w < 520;
+  const drawPt = (P, name, color, r=8, dx=0, dy=-16, isDraggable=false) => {
+    const rad = isCompact ? Math.max(r, isDraggable ? 11 : 7) : r;
+    if (isDraggable) {
+      // Vòng chạm mờ giúp HS dễ nhận biết đỉnh kéo được trên điện thoại
+      lctx.fillStyle = dragKey === name ? 'rgba(251,191,36,0.38)' : 'rgba(56,189,248,0.22)';
+      lctx.beginPath(); lctx.arc(P.x, P.y, rad + (isCompact ? 9 : 7), 0, Math.PI*2); lctx.fill();
+    }
+    lctx.fillStyle = (dragKey === name) ? '#fbbf24' : color;
+    lctx.beginPath(); lctx.arc(P.x, P.y, rad, 0, Math.PI*2); lctx.fill();
     lctx.strokeStyle = '#fff'; lctx.lineWidth = 2; lctx.stroke();
-    lctx.fillStyle = '#fff'; lctx.font = 'bold 22px Segoe UI';
-    lctx.fillText(name, P.x + dx, P.y + dy);
+    lctx.fillStyle = '#fff'; lctx.font = isCompact ? 'bold 16px Segoe UI' : 'bold 22px Segoe UI';
+    const sx = isCompact ? dx * 0.72 : dx;
+    const sy = isCompact ? dy * 0.78 : dy;
+    lctx.fillText(name, P.x + sx, P.y + sy);
   };
-  drawPt(A, 'A', '#38bdf8', 10, -8, -18);
-  drawPt(B, 'B', '#38bdf8', 10, -28, 22);
-  drawPt(C, 'C', '#38bdf8', 10, 14, 22);
-  drawPt(D, 'D', '#fbbf24', 8, -32, -4);
-  drawPt(E, 'E', '#fbbf24', 8, 16, -4);
-  if (labOpts.all3 || labOpts.para) drawPt(F, 'F', '#4ade80', 8, -6, 30);
+  drawPt(A, 'A', '#38bdf8', 10, -8, -18, true);
+  drawPt(B, 'B', '#38bdf8', 10, -24, 22, true);
+  drawPt(C, 'C', '#38bdf8', 10, 14, 22, true);
+  drawPt(D, 'D', '#fbbf24', 8, -28, -4, false);
+  drawPt(E, 'E', '#fbbf24', 8, 14, -4, false);
+  if (labOpts.all3 || labOpts.para) drawPt(F, 'F', '#4ade80', 8, -6, 26, false);
 
   // Measurements on canvas
-  const deCm = dist(D, E) / PX_PER_CM;
-  const bcCm = dist(B, C) / PX_PER_CM;
+  const deCm = dist(D, E) / (currentPxPerCm || 45);
+  const bcCm = dist(B, C) / (currentPxPerCm || 45);
   const ang = angleDeg(A, B, C);
   const mDE = mid(D, E), mBC = mid(B, C);
-  lctx.fillStyle = '#fbbf24'; lctx.font = 'bold 20px Segoe UI';
-  lctx.fillText(`DE = ${deCm.toFixed(1)} cm`, mDE.x - 55, mDE.y - 12);
+  lctx.textAlign = 'center';
+  lctx.fillStyle = '#fbbf24'; lctx.font = isCompact ? 'bold 14.5px Segoe UI' : 'bold 20px Segoe UI';
+  lctx.fillText(`DE = ${deCm.toFixed(1)} cm`, mDE.x, mDE.y - (isCompact ? 10 : 12));
   lctx.fillStyle = '#38bdf8';
-  lctx.fillText(`BC = ${bcCm.toFixed(1)} cm`, mBC.x - 55, mBC.y + 34);
+  lctx.fillText(`BC = ${bcCm.toFixed(1)} cm`, mBC.x, mBC.y + (isCompact ? 24 : 34));
+  lctx.textAlign = 'left';
 
   document.getElementById('m-de').textContent = deCm.toFixed(2) + ' cm';
   document.getElementById('m-bc').textContent = bcCm.toFixed(2) + ' cm';
@@ -786,26 +851,83 @@ function drawLab() {
   document.getElementById('m-ang2').textContent = ang.toFixed(1) + '°';
 }
 
-function getMousePos(canvas, evt) {
+function getEventPos(canvas, evt) {
   const r = canvas.getBoundingClientRect();
-  const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
-  const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
-  return { x: cx - r.left, y: cy - r.top };
+  const pt = (evt.touches && evt.touches[0]) || (evt.changedTouches && evt.changedTouches[0]) || evt;
+  return { x: pt.clientX - r.left, y: pt.clientY - r.top };
 }
-labCanvas.addEventListener('mousedown', (e) => {
-  const m = getMousePos(labCanvas, e);
+
+function startLabDrag(evt, hitRadius) {
+  const m = getEventPos(labCanvas, evt);
+  let bestK = null, bestDist = hitRadius;
   for (const k of ['A', 'B', 'C']) {
-    if (dist(m, labPts[k]) < 24) { dragKey = k; break; }
+    const d = dist(m, labPts[k]);
+    if (d < bestDist) { bestDist = d; bestK = k; }
   }
-});
-window.addEventListener('mousemove', (e) => {
+  if (bestK) {
+    dragKey = bestK;
+    drawLab();
+    return true;
+  }
+  return false;
+}
+
+function moveLabDrag(evt) {
   if (!dragKey) return;
-  const m = getMousePos(labCanvas, e);
+  const m = getEventPos(labCanvas, evt);
   const w = labCanvas.width / devicePixelRatio, h = labCanvas.height / devicePixelRatio;
-  labPts[dragKey] = { x: Math.max(40, Math.min(w - 40, m.x)), y: Math.max(40, Math.min(h - 40, m.y)) };
+  const pad = w < 520 ? 22 : 40;
+  const bottomPad = w < 520 ? 48 : 44;
+  labPts[dragKey] = {
+    x: Math.max(pad, Math.min(w - pad, m.x)),
+    y: Math.max(pad, Math.min(h - bottomPad, m.y))
+  };
   drawLab();
-});
-window.addEventListener('mouseup', () => { dragKey = null; });
+}
+
+function endLabDrag() {
+  if (!dragKey) return;
+  dragKey = null;
+  activePointerId = null;
+  drawLab();
+}
+
+// Hỗ trợ đầy đủ cả Pointer Events (Android/iOS hiện đại + chuột) VÀ Touch Events dự phòng (iOS Safari/Zalo WebView)
+if (window.PointerEvent) {
+  labCanvas.addEventListener('pointerdown', (e) => {
+    const rad = e.pointerType === 'touch' ? 46 : 28;
+    if (startLabDrag(e, rad)) {
+      activePointerId = e.pointerId;
+      try { labCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+    }
+  });
+  labCanvas.addEventListener('pointermove', (e) => {
+    if (!dragKey) return;
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    moveLabDrag(e);
+  });
+  labCanvas.addEventListener('pointerup', endLabDrag);
+  labCanvas.addEventListener('pointercancel', endLabDrag);
+} else {
+  labCanvas.addEventListener('mousedown', (e) => { startLabDrag(e, 28); });
+  window.addEventListener('mousemove', moveLabDrag);
+  window.addEventListener('mouseup', endLabDrag);
+}
+
+// Fallback riêng cho WebView (Zalo / Camera QR trên iOS/Android) để chặn cuộn trang khi chạm đỉnh tam giác
+labCanvas.addEventListener('touchstart', (e) => {
+  if (!dragKey) startLabDrag(e, 48);
+  if (dragKey) e.preventDefault();
+}, { passive: false });
+labCanvas.addEventListener('touchmove', (e) => {
+  if (!dragKey) return;
+  e.preventDefault();
+  moveLabDrag(e);
+}, { passive: false });
+labCanvas.addEventListener('touchend', endLabDrag);
+labCanvas.addEventListener('touchcancel', endLabDrag);
 
 // ================= TAB 2: BVMT LAKE & TREES SIMULATION =================
 const bvmtCanvas = document.getElementById('bvmtCanvas');
@@ -917,18 +1039,22 @@ function drawBvmt() {
   bctx.strokeStyle = '#7dd3fc'; bctx.lineWidth = 3; bctx.stroke();
 
   // Water ripples
+  const isCompactB = w < 520;
   bctx.strokeStyle = 'rgba(255,255,255,0.28)'; bctx.lineWidth = 2;
   for (let i = -1; i <= 1; i++) {
-    bctx.beginPath(); bctx.moveTo(cx - 50 + i*25, cy + i*18); bctx.lineTo(cx + 30 + i*25, cy + i*18); bctx.stroke();
+    bctx.beginPath(); bctx.moveTo(cx - 40 + i*20, cy + i*14); bctx.lineTo(cx + 25 + i*20, cy + i*14); bctx.stroke();
   }
-  bctx.fillStyle = '#e0f2fe'; bctx.font = 'bold 18px Segoe UI';
-  bctx.fillText('HỒ NƯỚC & CÂY XANH', cx - 102, cy + 5);
+  bctx.fillStyle = '#e0f2fe'; bctx.font = isCompactB ? 'bold 13px Segoe UI' : 'bold 18px Segoe UI';
+  bctx.textAlign = 'center';
+  bctx.fillText('HỒ NƯỚC & CÂY XANH', cx, cy + 5);
+  bctx.textAlign = 'left';
 
   // Trees around lake (BVMT!)
-  drawTree(bctx, cx - rx + 10, cy - ry + 10, 1.1);
-  drawTree(bctx, cx + rx - 18, cy - ry + 12, 1.15);
-  drawTree(bctx, cx - rx * 0.35, cy - ry - 6, 0.95);
-  drawTree(bctx, cx + rx * 0.4, cy - ry - 2, 1.0);
+  const ts = isCompactB ? 0.72 : 1;
+  drawTree(bctx, cx - rx + 10, cy - ry + 10, 1.1 * ts);
+  drawTree(bctx, cx + rx - 18, cy - ry + 12, 1.15 * ts);
+  drawTree(bctx, cx - rx * 0.35, cy - ry - 6, 0.95 * ts);
+  drawTree(bctx, cx + rx * 0.4, cy - ry - 2, 1.0 * ts);
 
   // Dashed blocked line BC
   bctx.strokeStyle = bvmtStep >= 5 ? '#4ade80' : '#f87171';
@@ -938,9 +1064,10 @@ function drawBvmt() {
 
   // Points B and C always visible
   const dot = (P, lbl, col, dx, dy) => {
-    bctx.fillStyle = col; bctx.beginPath(); bctx.arc(P.x, P.y, 10, 0, Math.PI*2); bctx.fill();
+    bctx.fillStyle = col; bctx.beginPath(); bctx.arc(P.x, P.y, isCompactB ? 8 : 10, 0, Math.PI*2); bctx.fill();
     bctx.strokeStyle = '#fff'; bctx.lineWidth = 2.5; bctx.stroke();
-    bctx.fillStyle = '#fff'; bctx.font = 'bold 24px Segoe UI'; bctx.fillText(lbl, P.x + dx, P.y + dy);
+    bctx.fillStyle = '#fff'; bctx.font = isCompactB ? 'bold 16px Segoe UI' : 'bold 24px Segoe UI';
+    bctx.fillText(lbl, P.x + (isCompactB ? dx * 0.68 : dx), P.y + (isCompactB ? dy * 0.78 : dy));
   };
   dot(B, 'B', '#ef4444', -34, 8);
   dot(C, 'C', '#ef4444', 18, 8);
@@ -949,7 +1076,7 @@ function drawBvmt() {
     bctx.strokeStyle = '#e2e8f0'; bctx.lineWidth = 3.5;
     bctx.beginPath(); bctx.moveTo(A.x, A.y); bctx.lineTo(B.x, B.y); bctx.stroke();
     bctx.beginPath(); bctx.moveTo(A.x, A.y); bctx.lineTo(C.x, C.y); bctx.stroke();
-    dot(A, 'A (Điểm mốc)', '#38bdf8', 16, 6);
+    dot(A, isCompactB ? 'A' : 'A (Điểm mốc)', '#38bdf8', 16, 6);
   }
   if (bvmtStep >= 2) {
     drawTick(bctx, A, D, 1, '#fbbf24');
@@ -965,24 +1092,30 @@ function drawBvmt() {
     bctx.strokeStyle = '#fbbf24'; bctx.lineWidth = 5.5;
     bctx.beginPath(); bctx.moveTo(D.x, D.y); bctx.lineTo(E.x, E.y); bctx.stroke();
     const mDE = mid(D, E);
+    const boxW = isCompactB ? 132 : 180;
+    const boxH = isCompactB ? 28 : 34;
     bctx.fillStyle = '#0b1628';
-    bctx.fillRect(mDE.x - 90, mDE.y - 42, 180, 34);
-    bctx.strokeStyle = '#fbbf24'; bctx.lineWidth = 2; bctx.strokeRect(mDE.x - 90, mDE.y - 42, 180, 34);
-    bctx.fillStyle = '#fbbf24'; bctx.font = 'bold 21px Segoe UI';
-    bctx.fillText(`DE = ${bvmtDE} m`, mDE.x - 68, mDE.y - 17);
+    bctx.fillRect(mDE.x - boxW / 2, mDE.y - boxH - 8, boxW, boxH);
+    bctx.strokeStyle = '#fbbf24'; bctx.lineWidth = 2; bctx.strokeRect(mDE.x - boxW / 2, mDE.y - boxH - 8, boxW, boxH);
+    bctx.fillStyle = '#fbbf24'; bctx.font = isCompactB ? 'bold 15px Segoe UI' : 'bold 21px Segoe UI';
+    bctx.textAlign = 'center';
+    bctx.fillText(`DE = ${bvmtDE} m`, mDE.x, mDE.y - 16);
+    bctx.textAlign = 'left';
   }
 
-  // BC label banner at bottom
+  // BC label banner at bottom (co giãn chuẩn mọi kích thước màn hình ĐT)
   const bcText = (bvmtStep >= 5 || revealBc)
     ? `BC = 2 × ${bvmtDE} = ${(bvmtDE * 2).toLocaleString('vi-VN')} m`
-    : `BC = ? m (Không thể đo trực tiếp)`;
+    : (isCompactB ? `BC = ? m (Đo gián tiếp)` : `BC = ? m (Không thể đo trực tiếp)`);
+  const banW = Math.min(390, w - 20);
+  const banH = isCompactB ? 34 : 42;
   bctx.fillStyle = (bvmtStep >= 5 || revealBc) ? '#14532d' : '#7f1d1d';
-  bctx.fillRect(cx - 195, h - 56, 390, 42);
+  bctx.fillRect(cx - banW / 2, h - banH - 10, banW, banH);
   bctx.strokeStyle = (bvmtStep >= 5 || revealBc) ? '#4ade80' : '#fca5a5';
-  bctx.lineWidth = 2.5; bctx.strokeRect(cx - 195, h - 56, 390, 42);
-  bctx.fillStyle = '#fff'; bctx.font = 'bold 22px Segoe UI';
+  bctx.lineWidth = 2.5; bctx.strokeRect(cx - banW / 2, h - banH - 10, banW, banH);
+  bctx.fillStyle = '#fff'; bctx.font = isCompactB ? 'bold 15.5px Segoe UI' : 'bold 22px Segoe UI';
   bctx.textAlign = 'center';
-  bctx.fillText(bcText, cx, h - 28);
+  bctx.fillText(bcText, cx, h - banH / 2 - 4);
   bctx.textAlign = 'left';
 }
 
@@ -1177,6 +1310,8 @@ window.addEventListener('resize', () => {
   if (activeTab === 'bvmt') { resizeBvmt(); drawBvmt(); }
 });
 resizeLab(); setPreset('acute');
+// Bảo đảm Zalo WebView / Mobile Safari tính xong chiều rộng rồi tự cân giữa tam giác chuẩn 100%
+setTimeout(() => { resizeLab(); setPreset(activePreset); }, 180);
 renderQ(); renderScoreboard(); initGallery(); updateQr();
 
 // ================= EDSTO INTEGRATION HELPERS =================
