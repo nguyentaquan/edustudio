@@ -1,0 +1,44 @@
+{
+  "id": "/edusketch/",
+  "name": "EduSketch — Tinh chỉnh Vẽ & Viết Toán học",
+  "short_name": "EduSketch",
+  "description": "Ứng dụng bảng cảm ứng tinh chỉnh nét vẽ hình học, trục tọa độ, công thức Toán học và chữ viết tay thuộc hệ sinh thái EDUSTO.",
+  "start_url": "/edusketch/",
+  "scope": "/edusketch/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#1B365D",
+  "icons": [
+    {
+      "src": "/edusketch/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/edusketch/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/edusketch/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/edusketch/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/edusketch/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

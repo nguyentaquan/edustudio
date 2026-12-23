@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B365D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>EduSketch — Tinh chỉnh Vẽ &amp; Viết Toán học</title>
+  <link rel="manifest" href="/edusketch/manifest.webmanifest" />
+  <link rel="icon" href="/edusketch/icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="icon" href="/edusketch/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/edusketch/icons/icon-192.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/edusketch/css/style.css?v=20261223" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <a href="/" class="brand" title="Về trang chủ EDUSTO" style="text-decoration:none; color:#fff;">
+        <img src="/edusketch/icons/icon-192.svg" alt="EduSketch" class="brand-icon" />
+        <span class="brand-name">EduSketch</span>
+      </a>
+      <div id="statusPill" class="status-pill" aria-live="polite">Sẵn sàng vẽ tay</div>
+      <div class="top-actions">
+        <button id="btnInstallPwa" class="icon-btn install-btn hidden" title="Cài đặt ứng dụng lên màn hình chính" aria-label="Cài đặt ứng dụng">📲 Cài</button>
+        <button id="btnUndo" class="icon-btn" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác" disabled>↶</button>
+        <button id="btnRedo" class="icon-btn" title="Làm lại (Ctrl+Y)" aria-label="Làm lại" disabled>↷</button>
+        <button id="btnGrid" class="icon-btn active" title="Bật/Tắt lưới ô li" aria-label="Lưới ô li">⊞</button>
+        <button id="btnExport" class="icon-btn" title="Xuất ảnh PNG / SVG" aria-label="Xuất ảnh">⬇</button>
+        <button id="btnSettings" class="icon-btn" title="Cài đặt Gemini API Key" aria-label="Cài đặt AI">⚙</button>
+      </div>
+    </header>
+
+    <!-- MAIN DRAWING STAGE -->
+    <main id="stage" class="stage">
+      <canvas id="boardCanvas"></canvas>
+
+      <!-- Floating selection bar (appears only when an object is selected) -->
+      <div id="selectionBar" class="selection-bar hidden">
+        <button id="btnSelDash" class="mini-btn">Liền / Đứt</button>
+        <button id="btnSelArrow" class="mini-btn">Mũi tên</button>
+        <button id="btnSelFlip" class="mini-btn hidden">⇄ Đảo đầu</button>
+        <button id="btnSelDelete" class="mini-btn danger">Xóa nét</button>
+      </div>
+
+      <!-- Floating AI compare bar (appears after AI SVG refinement) -->
+      <div id="aiCompareBar" class="ai-compare-bar hidden">
+        <span class="ai-badge">✨ Đã tinh chỉnh AI</span>
+        <button id="btnToggleOriginal" class="mini-btn">Xem nét gốc</button>
+        <button id="btnKeepAi" class="mini-btn primary">Giữ bản chuẩn</button>
+        <button id="btnDiscardAi" class="mini-btn danger">Hoàn tác</button>
+      </div>
+
+      <!-- Empty hint -->
+      <div id="emptyHint" class="empty-hint">
+        <div class="hint-title">Viết tay hoặc vẽ hình trực tiếp lên bảng</div>
+        <div class="hint-sub">Vẽ tam giác, tứ giác, đường tròn, đoạn thẳng, <b>trục tọa độ mũi tên</b> sẽ tự nắn chuẩn Toán học.<br/>Viết công thức hoặc chữ cái rồi bấm <b>✨ Tinh chỉnh AI</b> để làm sắc nét đúng y như nét viết của Thầy.</div>
+      </div>
+    </main>
+
+    <!-- BOTTOM ERGONOMIC TOOLBAR -->
+    <footer class="bottom-dock">
+      <!-- Row 1: Style strip -->
+      <div class="style-strip">
+        <div class="color-group" role="group" aria-label="Màu mực">
+          <button class="color-dot active" data-color="#111827" style="--dot:#111827" title="Đen"></button>
+          <button class="color-dot" data-color="#1D4ED8" style="--dot:#1D4ED8" title="Xanh mực"></button>
+          <button class="color-dot" data-color="#DC2626" style="--dot:#DC2626" title="Đỏ"></button>
+          <button class="color-dot" data-color="#15803D" style="--dot:#15803D" title="Xanh lá"></button>
+        </div>
+
+        <div class="divider"></div>
+
+        <button id="btnDashed" class="pill-toggle" title="Chuyển nét liền / nét đứt">
+          <span class="dash-sample"></span>
+          <span id="dashLabel">Liền</span>
+        </button>
+
+        <button id="btnArrow" class="pill-toggle" title="Bật/Tắt mũi tên vẽ trục tọa độ Ox, Oy hoặc vectơ">
+          <span class="arrow-sample" id="arrowSample">―</span>
+          <span id="arrowLabel">Thẳng</span>
+        </button>
+
+        <div class="width-group" role="group" aria-label="Độ dày nét">
+          <button class="width-btn" data-width="2" title="Nét mảnh">S</button>
+          <button class="width-btn active" data-width="3" title="Nét vừa">M</button>
+          <button class="width-btn" data-width="5" title="Nét đậm">L</button>
+        </div>
+
+        <button id="btnClear" class="clear-btn" title="Xóa toàn bộ bảng">Xóa</button>
+      </div>
+
+      <!-- Row 2: Main Mode Buttons -->
+      <nav class="tool-bar" aria-label="Công cụ chính">
+        <button class="tool-btn active" data-tool="auto">
+          <span class="tool-ico">△</span>
+          <span class="tool-lbl">Nắn hình</span>
+        </button>
+        <button class="tool-btn" data-tool="freehand">
+          <span class="tool-ico">✎</span>
+          <span class="tool-lbl">Viết tay</span>
+        </button>
+        <button class="tool-btn" data-tool="select">
+          <span class="tool-ico">✥</span>
+          <span class="tool-lbl">Chọn/Sửa</span>
+        </button>
+        <button class="tool-btn" data-tool="eraser">
+          <span class="tool-ico">⌫</span>
+          <span class="tool-lbl">Tẩy</span>
+        </button>
+        <button id="btnAiMenu" class="tool-btn ai-btn">
+          <span class="tool-ico">✨</span>
+          <span class="tool-lbl">Tinh chỉnh AI</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- MODAL: AI REFINE OPTIONS -->
+  <div id="modalAi" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>✨ Tinh chỉnh bằng Gemini AI</h3>
+        <button class="close-btn" data-close="modalAi">✕</button>
+      </div>
+      <p class="modal-desc">AI chỉ tinh chỉnh <b>đúng những gì Thầy đã viết/vẽ</b> trên bảng — không tự ý thêm bớt chi tiết.</p>
+      <div class="action-cards">
+        <button id="btnAiSvg" class="action-card">
+          <div class="card-ico">📐</div>
+          <div class="card-body">
+            <div class="card-title">Tinh chỉnh Hình học &amp; Nhãn đỉnh (Vector SVG)</div>
+            <div class="card-sub">Nắn thẳng toàn bộ hình học, ký hiệu góc vuông, nét đứt và làm sắc nét đúng chữ cái đỉnh (A, B, C...), số đo Thầy vừa viết tay.</div>
+          </div>
+        </button>
+        <button id="btnAiMath" class="action-card">
+          <div class="card-ico">∑</div>
+          <div class="card-body">
+            <div class="card-title">Tinh chỉnh Công thức Toán &amp; Văn bản (LaTeX)</div>
+            <div class="card-sub">Chuyển chữ viết tay Tiếng Việt, phân số, căn thức, hệ phương trình sang định dạng Toán chuẩn đẹp để chép hoặc xuất ảnh.</div>
+          </div>
+        </button>
+      </div>
+      <div id="aiLoading" class="ai-loading hidden">
+        <div class="spinner"></div>
+        <span id="aiLoadingText">Đang tinh chỉnh nét viết tay...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MATH / TEXT RESULT -->
+  <div id="modalMathResult" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>∑ Kết quả tinh chỉnh Công thức &amp; Văn bản</h3>
+        <button class="close-btn" data-close="modalMathResult">✕</button>
+      </div>
+      <div id="mathRenderBox" class="math-render-box"></div>
+      <div class="raw-latex-wrap">
+        <label for="rawLatexArea">Mã LaTeX / Văn bản gốc (chỉnh sửa nhẹ nếu cần):</label>
+        <textarea id="rawLatexArea" rows="3"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button id="btnCopyLatex" class="btn-secondary">Chép văn bản / LaTeX</button>
+        <button id="btnExportMathPng" class="btn-primary">Tải ảnh PNG sắc nét</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORT -->
+  <div id="modalExport" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>⬇ Xuất thành phẩm từ bảng vẽ</h3>
+        <button class="close-btn" data-close="modalExport">✕</button>
+      </div>
+      <div class="action-cards">
+        <button id="btnExpPngTrans" class="action-card">
+          <div class="card-ico">🖼</div>
+          <div class="card-body">
+            <div class="card-title">Ảnh PNG nền trong suốt (300 DPI)</div>
+            <div class="card-sub">Cắt gọn đúng khung hình — dán trực tiếp vào Đề kiểm tra Word / PowerPoint cực đẹp.</div>
+          </div>
+        </button>
+        <button id="btnExpPngWhite" class="action-card">
+          <div class="card-ico">📄</div>
+          <div class="card-body">
+            <div class="card-title">Ảnh PNG nền trắng (300 DPI)</div>
+            <div class="card-sub">Nền trắng sạch sẽ — gửi ngay qua Zalo / Messenger cho học sinh và đồng nghiệp.</div>
+          </div>
+        </button>
+        <button id="btnExpSvg" class="action-card">
+          <div class="card-ico">✒</div>
+          <div class="card-body">
+            <div class="card-title">Tệp Vector chuẩn (.SVG)</div>
+            <div class="card-sub">Phóng to không vỡ nét, chỉnh sửa tiếp được trong Word / Corel / Inkscape.</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS (BYOK GEMINI KEY) -->
+  <div id="modalSettings" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>⚙ Cài đặt Gemini API Key cá nhân (BYOK)</h3>
+        <button class="close-btn" data-close="modalSettings">✕</button>
+      </div>
+      <p class="modal-desc">
+        Tính năng <b>Nắn hình học cơ bản</b> chạy hoàn toàn ngoại tuyến (miễn phí, không cần khóa).<br/>
+        Để dùng <b>✨ Tinh chỉnh AI</b> (đọc chữ viết tay, công thức Toán, SVG nâng cao), vui lòng dán <b>Gemini API Key cá nhân miễn phí</b> của chính bạn (lưu an toàn chỉ trên thiết bị này):
+      </p>
+      <div class="form-group">
+        <label for="inputApiKey">Gemini API Key cá nhân</label>
+        <input id="inputApiKey" type="password" placeholder="AIzaSy..." autocomplete="off" />
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="help-link">→ Lấy khóa Gemini API miễn phí tại Google AI Studio</a>
+      </div>
+      <div class="form-group">
+        <label for="selectModel">Mô hình ưu tiên</label>
+        <select id="selectModel">
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash (Nhanh, ổn định, chuẩn Toán — Khuyên dùng)</option>
+          <option value="gemini-3-flash-preview">Gemini 3 Flash Preview (Thế hệ mới, nhận diện chữ viết tay cực nhạy)</option>
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (Chính xác tối đa cho hình vẽ phức tạp)</option>
+        </select>
+        <div id="apiTestStatus" class="api-test-status hidden"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnClearKey" class="btn-danger-outline">Xóa khóa</button>
+        <button id="btnTestApiKey" class="btn-secondary">Kiểm tra khóa</button>
+        <button id="btnSaveSettings" class="btn-primary">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
+  <script src="/edusketch/js/geometry-engine.js?v=20261223"></script>
+  <script src="/edusketch/js/ai-refiner.js?v=20261223"></script>
+  <script src="/edusketch/js/app.js?v=20261223"></script>
+</body>
+</html>

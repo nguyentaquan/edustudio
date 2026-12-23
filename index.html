@@ -10,12 +10,18 @@
             try {
                 if ('serviceWorker' in navigator) {
                     navigator.serviceWorker.getRegistrations().then(function(regs) {
-                        for (var r of regs) r.unregister();
+                        for (var r of regs) {
+                            if (r.scope && r.scope.indexOf('/edusketch') !== -1) continue;
+                            r.unregister();
+                        }
                     });
                 }
                 if ('caches' in window) {
                     caches.keys().then(function(keys) {
-                        for (var k of keys) caches.delete(k);
+                        for (var k of keys) {
+                            if (k && k.indexOf('edusketch-') === 0) continue;
+                            caches.delete(k);
+                        }
                     });
                 }
                 var rawSess = localStorage.getItem('edustudio_user_session');
@@ -42,6 +48,7 @@
                 if ('serviceWorker' in navigator) {
                     navigator.serviceWorker.getRegistrations().then(function(registrations) {
                         for (var reg of registrations) {
+                            if (reg.scope && reg.scope.indexOf('/edusketch') !== -1) continue;
                             reg.unregister();
                         }
                     });
@@ -49,6 +56,7 @@
                 if ('caches' in window) {
                     caches.keys().then(function(names) {
                         for (var name of names) {
+                            if (name && name.indexOf('edusketch-') === 0) continue;
                             caches.delete(name);
                         }
                     });
@@ -606,6 +614,15 @@
             </div>
 
             <div style="display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; padding-left: 0.45rem; border-left: 1px solid #e2e8f0;">
+                <a href="/edusketch/" target="_blank" rel="noopener noreferrer" id="btnTopQuickEduSketch"
+                   style="display: inline-flex; align-items: center; gap: 0.3rem; background: linear-gradient(135deg, #1B365D 0%, #2563EB 100%); color: #ffffff; text-decoration: none; font-size: 0.73rem; font-weight: 800; padding: 0.26rem 0.65rem; border-radius: 999px; border: 1px solid #93c5fd; box-shadow: 0 2px 6px rgba(27, 54, 93, 0.28); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; white-space: nowrap; flex-shrink: 0;"
+                   onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(37, 99, 235, 0.4)';"
+                   onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 6px rgba(27, 54, 93, 0.28)';"
+                   title="Mở nhanh Bảng vẽ & Tinh chỉnh Hình học / Công thức Toán EduSketch (EDSK)">
+                    <span style="font-size: 0.84rem;">📐</span>
+                    <span>EduSketch</span>
+                </a>
+
                 <button type="button" onclick="window.openEdustoUserGuideModal()"
                    style="display: inline-flex; align-items: center; gap: 0.3rem; background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: #ffffff; border: 1px solid #5eead4; font-size: 0.73rem; font-weight: 800; padding: 0.26rem 0.62rem; border-radius: 999px; box-shadow: 0 2px 5px rgba(13, 148, 136, 0.25); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; white-space: nowrap; flex-shrink: 0;"
                    onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 10px rgba(13, 148, 136, 0.38)';"
@@ -682,6 +699,12 @@
                 <span class="icon">🧪</span>
                 <span class="label">Tạo TN Ảo</span>
             </button>
+
+            <!-- 5.5 Bảng Vẽ Hình Học & Công Thức Toán EduSketch (EDSK) -->
+            <a href="/edusketch/" target="_blank" rel="noopener noreferrer" id="btnSidebarEduSketch" class="btn-tool-slim" style="text-decoration: none; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-color: #93c5fd; color: #1B365D;" title="Mở nhanh EduSketch (EDSK) — Vẽ hình học, trục tọa độ & tinh chỉnh công thức Toán">
+                <span class="icon">📐</span>
+                <span class="label">EduSketch</span>
+            </a>
 
             <!-- 6. Quản Trị Admin & Quản Lý TK (Mặc định ẩn, chỉ Admin mới thấy) -->
             <button class="btn-tool-slim btn-tool-admin" id="btnSidebarAdminConfig" data-tool="config" title="Quản trị Quản lý Tài khoản Giáo viên & Kho 5TB (Admin)" style="display: none;">
