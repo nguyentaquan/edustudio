@@ -1,10 +1,10 @@
 {
-  "id": "/edusketch/",
+  "id": "/edusketch",
   "name": "EduSketch — Tinh chỉnh Vẽ & Viết Toán học",
   "short_name": "EduSketch",
   "description": "Ứng dụng bảng cảm ứng tinh chỉnh nét vẽ hình học, trục tọa độ, công thức Toán học và chữ viết tay thuộc hệ sinh thái EDUSTO.",
-  "start_url": "/edusketch/",
-  "scope": "/edusketch/",
+  "start_url": "/edusketch",
+  "scope": "/edusketch",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",

@@ -23,7 +23,7 @@
   "routes": [
     { "src": "/sw.js", "dest": "/sw.js", "headers": { "cache-control": "no-cache" } },
     { "src": "/manifest.json", "dest": "/manifest.json" },
-    { "src": "/edusketch/sw.js", "dest": "/edusketch/sw.js", "headers": { "cache-control": "no-cache", "Service-Worker-Allowed": "/edusketch/" } },
+    { "src": "/edusketch/sw.js", "dest": "/edusketch/sw.js", "headers": { "cache-control": "no-cache", "Service-Worker-Allowed": "/edusketch" } },
     { "src": "/edusketch/manifest.webmanifest", "dest": "/edusketch/manifest.webmanifest", "headers": { "content-type": "application/manifest+json" } },
     { "src": "/edusketch/?$", "dest": "/edusketch/index.html" },
     { "src": "/edusketch/(.*)", "dest": "/edusketch/$1" },

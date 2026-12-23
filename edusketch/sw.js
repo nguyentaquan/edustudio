@@ -1,7 +1,6 @@
-const CACHE_NAME = 'edusketch-v1.1.1';
+const CACHE_NAME = 'edusketch-v1.1.2';
 const ASSETS = [
-  '/edusketch/',
-  '/edusketch/index.html',
+  '/edusketch',
   '/edusketch/css/style.css?v=20261223',
   '/edusketch/js/geometry-engine.js?v=20261223',
   '/edusketch/js/ai-refiner.js?v=20261223',
@@ -15,7 +14,16 @@ const ASSETS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const asset of ASSETS) {
+        try {
+          const resp = await fetch(asset, { cache: 'no-cache' });
+          if (resp && resp.status === 200 && !resp.redirected) {
+            await cache.put(asset, resp);
+          }
+        } catch (_) {}
+      }
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -35,16 +43,26 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || !url.pathname.startsWith('/edusketch')) return;
+
+  // Navigation requests: always network-first, never serve a redirected cached response (prevents Chrome ERR_FAILED)
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request).catch(() => caches.match('/edusketch'))
+    );
+    return;
+  }
+
+  // Static assets: cache-first with safe non-redirected background refresh
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const networkFetch = fetch(e.request).then((resp) => {
-        if (resp && resp.status === 200) {
+        if (resp && resp.status === 200 && !resp.redirected) {
           const clone = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
         }
         return resp;
       }).catch(() => cached);
-      return cached || networkFetch;
+      return (cached && !cached.redirected) ? cached : networkFetch;
     })
   );
 });
