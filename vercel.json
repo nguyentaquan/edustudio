@@ -27,6 +27,10 @@
     { "src": "/edusketch/manifest.webmanifest", "dest": "/edusketch/manifest.webmanifest", "headers": { "content-type": "application/manifest+json" } },
     { "src": "/edusketch/?$", "dest": "/edusketch/index.html" },
     { "src": "/edusketch/(.*)", "dest": "/edusketch/$1" },
+    { "src": "/edureader/sw.js", "dest": "/edureader/sw.js", "headers": { "cache-control": "no-cache", "Service-Worker-Allowed": "/edureader" } },
+    { "src": "/edureader/manifest.webmanifest", "dest": "/edureader/manifest.webmanifest", "headers": { "content-type": "application/manifest+json" } },
+    { "src": "/edureader/?$", "dest": "/edureader/index.html" },
+    { "src": "/edureader/(.*)", "dest": "/edureader/$1" },
     { "src": "/labs/(.*)", "dest": "/labs/$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]

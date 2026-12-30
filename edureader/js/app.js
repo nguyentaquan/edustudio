@@ -1,0 +1,484 @@
+/**
+ * EduReader Main Controller — 100% Offline, Mobile-first (Samsung A51 ready)
+ * Includes native bridge window.EduReaderOpenBase64 for Android APK Intent handling.
+ */
+(function () {
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    btnHome: $('btnHome'),
+    headerTitle: $('headerTitle'),
+    headerSub: $('headerSub'),
+    btnOpenFileTop: $('btnOpenFileTop'),
+    btnOpenFileHero: $('btnOpenFileHero'),
+    btnInstallPwa: $('btnInstallPwa'),
+    btnToggleSearch: $('btnToggleSearch'),
+    btnTheme: $('btnTheme'),
+    searchBar: $('searchBar'),
+    searchInput: $('searchInput'),
+    searchCount: $('searchCount'),
+    btnSearchPrev: $('btnSearchPrev'),
+    btnSearchNext: $('btnSearchNext'),
+    btnSearchClose: $('btnSearchClose'),
+    homeView: $('homeView'),
+    dropZone: $('dropZone'),
+    recentList: $('recentList'),
+    btnClearRecent: $('btnClearRecent'),
+    readerView: $('readerView'),
+    sheetTabsBar: $('sheetTabsBar'),
+    loadingBox: $('loadingBox'),
+    loadingText: $('loadingText'),
+    docStage: $('docStage'),
+    readerBar: $('readerBar'),
+    btnZoomOut: $('btnZoomOut'),
+    btnZoomIn: $('btnZoomIn'),
+    btnZoomReset: $('btnZoomReset'),
+    zoomLabel: $('zoomLabel'),
+    pageNavGroup: $('pageNavGroup'),
+    btnPrevPage: $('btnPrevPage'),
+    btnNextPage: $('btnNextPage'),
+    pageInput: $('pageInput'),
+    pageTotal: $('pageTotal'),
+    btnScrollTop: $('btnScrollTop'),
+    fileInput: $('fileInput'),
+    toast: $('toast'),
+    offlineStatus: $('offlineStatus')
+  };
+
+  let activeReader = null;
+  let currentZoom = 1.0;
+  let currentPage = 1;
+  let totalPages = 1;
+  let searchMarks = [];
+  let searchIdx = -1;
+  let deferredInstallPrompt = null;
+
+  const THEMES = ['light', 'sepia', 'dark'];
+  const THEME_ICONS = { light: '☀️', sepia: '📜', dark: '🌙' };
+
+  function showToast(msg, ms = 2400) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove('hidden');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.toast.classList.add('hidden'), ms);
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function getExt(name) {
+    const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    return m ? m[1] : '';
+  }
+
+  function badgeClass(ext) {
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'docx' || ext === 'doc') return 'docx';
+    if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') return 'xlsx';
+    if (ext === 'pptx' || ext === 'ppt') return 'pptx';
+    return 'txt';
+  }
+
+  /* =========================================================
+   * THEME
+   * ========================================================= */
+  function applyTheme(t) {
+    const theme = THEMES.includes(t) ? t : 'light';
+    document.body.setAttribute('data-theme', theme);
+    el.btnTheme.textContent = THEME_ICONS[theme];
+    try { localStorage.setItem('edureader_theme', theme); } catch (_) {}
+  }
+
+  el.btnTheme.addEventListener('click', () => {
+    const cur = document.body.getAttribute('data-theme') || 'light';
+    const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+    applyTheme(next);
+    const label = next === 'light' ? 'Nền Sáng' : next === 'sepia' ? 'Nền Giấy vàng dịu mắt' : 'Chế độ Ban đêm';
+    showToast(label, 1400);
+  });
+
+  applyTheme(localStorage.getItem('edureader_theme') || 'light');
+
+  /* =========================================================
+   * RECENT FILES LIST
+   * ========================================================= */
+  async function refreshRecent() {
+    const list = await window.EduReaderStorage.listRecent();
+    el.btnClearRecent.classList.toggle('hidden', list.length === 0);
+    if (!list.length) {
+      el.recentList.innerHTML = '<div class="empty-state">Chưa có tệp nào được mở. Chạm nút <b>Chọn tệp</b> phía trên để bắt đầu đọc.</div>';
+      return;
+    }
+    el.recentList.innerHTML = '';
+    for (const item of list) {
+      const row = document.createElement('div');
+      row.className = 'recent-item';
+      const dt = new Date(item.openedAt);
+      const timeStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')} ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      row.innerHTML = `
+        <span class="fmt-badge ${badgeClass(item.ext)}">${(item.ext || 'FILE').toUpperCase()}</span>
+        <div class="recent-info">
+          <div class="recent-name"></div>
+          <div class="recent-meta">${formatBytes(item.size)} • Mở lúc ${timeStr}</div>
+        </div>
+        <button class="recent-del" title="Xóa khỏi lịch sử">✕</button>
+      `;
+      row.querySelector('.recent-name').textContent = item.name;
+      row.addEventListener('click', async (ev) => {
+        if (ev.target.closest('.recent-del')) return;
+        const full = await window.EduReaderStorage.getRecent(item.id);
+        if (full && full.data) {
+          openBuffer(full.name, full.data, false);
+        } else {
+          showToast('Không tìm thấy dữ liệu tệp trong bộ nhớ tạm.');
+        }
+      });
+      row.querySelector('.recent-del').addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        await window.EduReaderStorage.deleteRecent(item.id);
+        refreshRecent();
+      });
+      el.recentList.appendChild(row);
+    }
+  }
+
+  el.btnClearRecent.addEventListener('click', async () => {
+    await window.EduReaderStorage.clearAll();
+    refreshRecent();
+    showToast('Đã xóa toàn bộ lịch sử tệp vừa mở.');
+  });
+
+  /* =========================================================
+   * NAVIGATION: HOME <-> READER
+   * ========================================================= */
+  function showHome() {
+    closeSearch();
+    if (activeReader) {
+      try { activeReader.destroy(); } catch (_) {}
+      activeReader = null;
+    }
+    el.docStage.innerHTML = '';
+    el.readerView.classList.add('hidden');
+    el.readerBar.classList.add('hidden');
+    el.btnHome.classList.add('hidden');
+    el.btnToggleSearch.classList.add('hidden');
+    el.homeView.classList.remove('hidden');
+    el.headerTitle.textContent = 'EduReader';
+    el.headerSub.textContent = 'PDF • Word • Excel • PowerPoint • 0 Quảng cáo';
+    refreshRecent();
+  }
+
+  el.btnHome.addEventListener('click', showHome);
+
+  /* =========================================================
+   * OPEN FILE PIPELINE
+   * ========================================================= */
+  async function openBuffer(fileName, buffer, shouldSave = true) {
+    const ext = getExt(fileName);
+    const supported = ['pdf', 'docx', 'xlsx', 'xls', 'csv', 'pptx', 'txt', 'md', 'json'];
+    if (!supported.includes(ext)) {
+      if (ext === 'doc' || ext === 'ppt') {
+        showToast(`Định dạng cũ .${ext} (Office 97-2003): hãy lưu sang .${ext}x hoặc .pdf để đọc nét nhất.`, 4200);
+        return;
+      }
+      showToast(`Chưa hỗ trợ định dạng .${ext || '?'} — hãy chọn PDF, DOCX, XLSX, XLS hoặc PPTX.`, 3500);
+      return;
+    }
+
+    if (activeReader) {
+      try { activeReader.destroy(); } catch (_) {}
+      activeReader = null;
+    }
+    closeSearch();
+    currentZoom = 1.0;
+    el.zoomLabel.textContent = '100%';
+
+    el.homeView.classList.add('hidden');
+    el.readerView.classList.remove('hidden');
+    el.readerBar.classList.remove('hidden');
+    el.btnHome.classList.remove('hidden');
+    el.btnToggleSearch.classList.remove('hidden');
+    el.headerTitle.textContent = fileName;
+    el.headerSub.textContent = `${ext.toUpperCase()} • ${formatBytes(buffer.byteLength)} • Ngoại tuyến`;
+    el.loadingBox.classList.remove('hidden');
+    el.loadingText.textContent = `Đang mở ${fileName}...`;
+
+    const hooks = {
+      setPageCount(total, cur) {
+        totalPages = total;
+        currentPage = cur;
+        el.pageInput.max = String(total);
+        el.pageInput.value = String(cur);
+        el.pageTotal.textContent = `/ ${total}`;
+        el.pageNavGroup.classList.toggle('hidden', total <= 1);
+      },
+      onCurrentPage(p) {
+        currentPage = p;
+        el.pageInput.value = String(p);
+      },
+      getCurrentPage() { return currentPage; },
+      getZoom() { return currentZoom; }
+    };
+
+    try {
+      const engines = window.EduReaderEngines;
+      if (ext === 'pdf') {
+        activeReader = await engines.renderPdf(buffer, el.docStage, hooks);
+      } else if (ext === 'docx') {
+        activeReader = await engines.renderDocx(buffer, el.docStage, hooks);
+      } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+        activeReader = await engines.renderExcel(buffer, el.docStage, hooks, el.sheetTabsBar);
+      } else if (ext === 'pptx') {
+        activeReader = await engines.renderPptx(buffer, el.docStage, hooks);
+      } else {
+        activeReader = await engines.renderText(buffer, el.docStage, hooks);
+      }
+      el.docStage.scrollTop = 0;
+      if (shouldSave) {
+        window.EduReaderStorage.saveRecent(fileName, ext, buffer, 1);
+      }
+    } catch (err) {
+      console.error('EduReader open error:', err);
+      el.docStage.innerHTML = `<div class="empty-state" style="margin:24px auto;max-width:460px;">⚠️ Không thể đọc tệp <b>${fileName}</b>.<br/><small>${err.message || err}</small></div>`;
+      showToast('Không thể mở tệp này. Vui lòng kiểm tra tệp có bị hỏng hoặc đặt mật khẩu không.', 4000);
+    } finally {
+      el.loadingBox.classList.add('hidden');
+    }
+  }
+
+  function handleFileObject(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => openBuffer(file.name, reader.result, true);
+    reader.onerror = () => showToast('Lỗi đọc tệp từ bộ nhớ máy.');
+    reader.readAsArrayBuffer(file);
+  }
+
+  el.btnOpenFileTop.addEventListener('click', () => el.fileInput.click());
+  el.btnOpenFileHero.addEventListener('click', () => el.fileInput.click());
+  el.fileInput.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) handleFileObject(f);
+    el.fileInput.value = '';
+  });
+
+  // Drag & drop on desktop
+  ['dragenter', 'dragover'].forEach((ev) => {
+    el.dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      el.dropZone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach((ev) => {
+    el.dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      el.dropZone.classList.remove('dragover');
+    });
+  });
+  el.dropZone.addEventListener('drop', (e) => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFileObject(f);
+  });
+
+  /* =========================================================
+   * ZOOM & PAGE NAVIGATION
+   * ========================================================= */
+  function setZoom(z) {
+    currentZoom = Math.max(0.6, Math.min(2.5, Math.round(z * 100) / 100));
+    el.zoomLabel.textContent = Math.round(currentZoom * 100) + '%';
+    if (activeReader && activeReader.onZoom) activeReader.onZoom(currentZoom);
+  }
+
+  el.btnZoomIn.addEventListener('click', () => setZoom(currentZoom + 0.15));
+  el.btnZoomOut.addEventListener('click', () => setZoom(currentZoom - 0.15));
+  el.btnZoomReset.addEventListener('click', () => setZoom(1.0));
+
+  el.btnPrevPage.addEventListener('click', () => {
+    if (activeReader) activeReader.goToPage(currentPage - 1);
+  });
+  el.btnNextPage.addEventListener('click', () => {
+    if (activeReader) activeReader.goToPage(currentPage + 1);
+  });
+  el.pageInput.addEventListener('change', () => {
+    const p = parseInt(el.pageInput.value, 10);
+    if (!isNaN(p) && activeReader) activeReader.goToPage(p);
+  });
+  el.btnScrollTop.addEventListener('click', () => {
+    el.docStage.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* =========================================================
+   * IN-DOCUMENT SEARCH
+   * ========================================================= */
+  function clearDomHighlights() {
+    const marks = el.docStage.querySelectorAll('mark.er-hl');
+    marks.forEach((m) => {
+      const parent = m.parentNode;
+      if (parent) {
+        parent.replaceChild(document.createTextNode(m.textContent), m);
+        parent.normalize();
+      }
+    });
+    searchMarks = [];
+    searchIdx = -1;
+    el.searchCount.textContent = '0/0';
+  }
+
+  function closeSearch() {
+    clearDomHighlights();
+    el.searchInput.value = '';
+    el.searchBar.classList.add('hidden');
+  }
+
+  async function runSearch() {
+    const q = el.searchInput.value.trim();
+    clearDomHighlights();
+    if (!q || !activeReader) return;
+
+    if (activeReader.type === 'pdf' && activeReader.search) {
+      const matches = await activeReader.search(q);
+      searchMarks = matches;
+      if (!matches.length) {
+        el.searchCount.textContent = '0/0';
+        showToast('Không tìm thấy từ khóa trong PDF.');
+        return;
+      }
+      searchIdx = 0;
+      el.searchCount.textContent = `1/${matches.length}`;
+      activeReader.goToPage(matches[0].page);
+      showToast(`Tìm thấy trên ${matches.length} trang PDF.`);
+      return;
+    }
+
+    // DOM highlight for Word, Excel, PPTX, Text
+    const qLower = q.toLowerCase();
+    const walker = document.createTreeWalker(el.docStage, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && node.nodeValue.toLowerCase().includes(qLower)) {
+        textNodes.push(node);
+      }
+    }
+    for (const tn of textNodes) {
+      const val = tn.nodeValue;
+      const lower = val.toLowerCase();
+      let pos = 0;
+      const frag = document.createDocumentFragment();
+      while (true) {
+        const hit = lower.indexOf(qLower, pos);
+        if (hit === -1) {
+          frag.appendChild(document.createTextNode(val.slice(pos)));
+          break;
+        }
+        if (hit > pos) frag.appendChild(document.createTextNode(val.slice(pos, hit)));
+        const mark = document.createElement('mark');
+        mark.className = 'er-hl';
+        mark.textContent = val.slice(hit, hit + q.length);
+        frag.appendChild(mark);
+        searchMarks.push(mark);
+        pos = hit + q.length;
+      }
+      tn.parentNode.replaceChild(frag, tn);
+    }
+
+    if (searchMarks.length) {
+      jumpSearch(0);
+    } else {
+      el.searchCount.textContent = '0/0';
+      showToast('Không tìm thấy từ khóa.');
+    }
+  }
+
+  function jumpSearch(nextIdx) {
+    if (!searchMarks.length) return;
+    if (activeReader && activeReader.type === 'pdf') {
+      searchIdx = (nextIdx + searchMarks.length) % searchMarks.length;
+      el.searchCount.textContent = `${searchIdx + 1}/${searchMarks.length}`;
+      activeReader.goToPage(searchMarks[searchIdx].page);
+      return;
+    }
+    if (searchIdx >= 0 && searchMarks[searchIdx]) {
+      searchMarks[searchIdx].classList.remove('active');
+    }
+    searchIdx = (nextIdx + searchMarks.length) % searchMarks.length;
+    const target = searchMarks[searchIdx];
+    target.classList.add('active');
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.searchCount.textContent = `${searchIdx + 1}/${searchMarks.length}`;
+  }
+
+  el.btnToggleSearch.addEventListener('click', () => {
+    const willShow = el.searchBar.classList.contains('hidden');
+    el.searchBar.classList.toggle('hidden', !willShow);
+    if (willShow) el.searchInput.focus();
+    else closeSearch();
+  });
+  el.btnSearchClose.addEventListener('click', closeSearch);
+  el.searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runSearch();
+  });
+  el.btnSearchNext.addEventListener('click', () => {
+    if (!searchMarks.length) runSearch();
+    else jumpSearch(searchIdx + 1);
+  });
+  el.btnSearchPrev.addEventListener('click', () => {
+    if (!searchMarks.length) runSearch();
+    else jumpSearch(searchIdx - 1);
+  });
+
+  /* =========================================================
+   * PWA INSTALL + SERVICE WORKER + FILE HANDLER + APK BRIDGE
+   * ========================================================= */
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    el.btnInstallPwa.classList.remove('hidden');
+  });
+
+  el.btnInstallPwa.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    el.btnInstallPwa.classList.add('hidden');
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/edureader/sw.js', { scope: '/edureader' })
+      .then(() => {
+        el.offlineStatus.textContent = '🟢 Đã kích hoạt chế độ Offline 100% — Đọc được cả khi tắt mạng';
+      })
+      .catch(() => {});
+  }
+
+  // PWA File Handling API (Desktop & Android Chrome)
+  if ('launchQueue' in window) {
+    window.launchQueue.setConsumer(async (launchParams) => {
+      if (launchParams.files && launchParams.files.length) {
+        const handle = launchParams.files[0];
+        const file = await handle.getFile();
+        handleFileObject(file);
+      }
+    });
+  }
+
+  // Native Android APK Bridge (used by EduReader.apk when opening from Zalo/Drive/Files)
+  window.EduReaderOpenBase64 = function (fileName, base64Data) {
+    try {
+      const binStr = atob(base64Data);
+      const len = binStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+      openBuffer(fileName || 'tai-lieu.pdf', bytes.buffer, true);
+    } catch (e) {
+      showToast('Không thể nhận tệp từ hệ thống Android.');
+    }
+  };
+
+  // Init recent files
+  refreshRecent();
+})();
