@@ -469,20 +469,56 @@ body[data-theme="sepia"] .pdf-page-wrap canvas {
 }
 
 /* WORD DOCX */
+.docx-viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
 .docx-shell {
   transform-origin: top left;
-  margin: 0 auto;
+  display: block;
 }
 .docx-wrapper {
   background: transparent !important;
   padding: 0 !important;
+  align-items: flex-start !important;
 }
 .docx-wrapper > section.docx {
   background: var(--doc-paper) !important;
   color: var(--doc-text) !important;
   box-shadow: var(--shadow) !important;
-  margin: 0 auto 12px !important;
+  margin: 0 0 12px 0 !important;
+  overflow: visible !important;
+}
+.docx-shell.reflow-mode {
+  transform: none !important;
+  width: 100% !important;
+  height: auto !important;
+}
+.docx-shell.reflow-mode .docx-wrapper > section.docx {
+  width: 100% !important;
+  min-width: 0 !important;
   max-width: 100% !important;
+  padding: 14px 10px !important;
+  min-height: auto !important;
+}
+.docx-shell.reflow-mode table {
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  word-break: break-word !important;
+}
+.docx-shell.reflow-mode td,
+.docx-shell.reflow-mode th {
+  width: auto !important;
+  word-wrap: break-word !important;
+  overflow-wrap: anywhere !important;
+  padding: 4px 5px !important;
+}
+.docx-shell.reflow-mode img {
+  max-width: 100% !important;
+  height: auto !important;
 }
 body[data-theme="dark"] .docx-wrapper > section.docx,
 body[data-theme="dark"] .docx-wrapper > section.docx * {
@@ -496,20 +532,20 @@ body[data-theme="dark"] .docx-wrapper > section.docx img {
 /* MATH OMML RENDERING */
 .omml-eq {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   font-family: "Cambria Math", "Times New Roman", serif;
   font-style: italic;
-  vertical-align: middle;
+  vertical-align: baseline;
   margin: 0 2px;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .omml-frac {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   vertical-align: middle;
-  margin: 0 2px;
-  font-size: 0.92em;
+  margin: 0 3px;
+  font-size: 0.9em;
 }
 .omml-frac > .omml-num {
   border-bottom: 1px solid currentColor;
@@ -533,8 +569,31 @@ body[data-theme="dark"] .docx-wrapper > section.docx img {
   border-top: 1px solid currentColor;
   padding: 0 2px;
 }
-.omml-sup { font-size: 0.72em; vertical-align: super; line-height: 0; }
-.omml-sub { font-size: 0.72em; vertical-align: sub; line-height: 0; }
+.omml-sup { font-size: 0.72em; vertical-align: super; position: relative; top: -0.25em; line-height: 0; }
+.omml-sub { font-size: 0.72em; vertical-align: sub; position: relative; bottom: -0.15em; line-height: 0; }
+
+/* PRINT STYLES */
+@media print {
+  .topbar, .search-bar, .reader-bar, .sheet-tabs-bar, .toast, .loading-box, .home-view {
+    display: none !important;
+  }
+  html, body, .app-shell, .main-area, .reader-view, .doc-stage, .docx-viewport {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .docx-shell {
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  .docx-wrapper > section.docx {
+    box-shadow: none !important;
+    margin: 0 !important;
+    page-break-after: always;
+  }
+}
 
 /* EXCEL TABLE */
 .excel-wrap {

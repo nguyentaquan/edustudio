@@ -12,7 +12,9 @@
     btnOpenFileTop: $('btnOpenFileTop'),
     btnOpenFileHero: $('btnOpenFileHero'),
     btnInstallPwa: $('btnInstallPwa'),
+    btnPrintDoc: $('btnPrintDoc'),
     btnToggleSearch: $('btnToggleSearch'),
+    btnDocxMode: $('btnDocxMode'),
     btnTheme: $('btnTheme'),
     searchBar: $('searchBar'),
     searchInput: $('searchInput'),
@@ -164,7 +166,9 @@
     el.readerView.classList.add('hidden');
     el.readerBar.classList.add('hidden');
     el.btnHome.classList.add('hidden');
+    el.btnPrintDoc.classList.add('hidden');
     el.btnToggleSearch.classList.add('hidden');
+    el.btnDocxMode.classList.add('hidden');
     el.homeView.classList.remove('hidden');
     el.headerTitle.textContent = 'EduReader';
     el.headerSub.textContent = 'PDF • Word • Excel • PowerPoint • 0 Quảng cáo';
@@ -200,7 +204,10 @@
     el.readerView.classList.remove('hidden');
     el.readerBar.classList.remove('hidden');
     el.btnHome.classList.remove('hidden');
+    el.btnPrintDoc.classList.remove('hidden');
     el.btnToggleSearch.classList.remove('hidden');
+    el.btnDocxMode.classList.toggle('hidden', ext !== 'docx');
+    el.btnDocxMode.textContent = '📱 Gọn';
     el.headerTitle.textContent = fileName;
     el.headerSub.textContent = `${ext.toUpperCase()} • ${formatBytes(buffer.byteLength)} • Ngoại tuyến`;
     el.loadingBox.classList.remove('hidden');
@@ -308,6 +315,22 @@
   });
   el.btnScrollTop.addEventListener('click', () => {
     el.docStage.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  el.btnDocxMode.addEventListener('click', () => {
+    if (!activeReader || !activeReader.toggleReflow) return;
+    const isReflow = activeReader.toggleReflow();
+    el.btnDocxMode.textContent = isReflow ? '📄 Gốc A4' : '📱 Gọn';
+    showToast(isReflow ? 'Chế độ Đọc di động (tự co gọn bảng & chữ to)' : 'Chế độ Trang A4 gốc (đủ 100% chiều ngang)', 1800);
+  });
+
+  el.btnPrintDoc.addEventListener('click', () => {
+    const title = el.headerTitle.textContent || 'EduReader_Document';
+    if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+      window.AndroidBridge.printPage(title);
+    } else {
+      window.print();
+    }
   });
 
   /* =========================================================

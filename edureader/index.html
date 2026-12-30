@@ -11,7 +11,7 @@
   <link rel="manifest" href="/edureader/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/edureader/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/edureader/icons/icon-192.png" />
-  <link rel="stylesheet" href="/edureader/css/style.css?v=20261230" />
+  <link rel="stylesheet" href="/edureader/css/style.css?v=20261231" />
 </head>
 <body data-theme="light">
   <div id="app" class="app-shell">
@@ -30,6 +30,7 @@
 
       <div class="topbar-actions">
         <button id="btnOpenFileTop" class="pill-btn primary" title="Mở tệp từ máy">📂 Mở tệp</button>
+        <button id="btnPrintDoc" class="icon-btn hidden" title="In tài liệu / Lưu PDF" aria-label="In tài liệu">🖨️</button>
         <button id="btnToggleSearch" class="icon-btn hidden" title="Tìm kiếm trong tài liệu" aria-label="Tìm kiếm">🔍</button>
         <button id="btnTheme" class="icon-btn" title="Đổi nền đọc (Sáng / Giấy vàng / Tối)" aria-label="Đổi màu nền">☀️</button>
       </div>
@@ -110,6 +111,7 @@
       </div>
 
       <div class="bar-group">
+        <button id="btnDocxMode" class="bar-btn hidden" title="Chuyển chế độ xem Gốc A4 / Đọc di động">📱 Gọn</button>
         <button id="btnScrollTop" class="bar-btn" title="Lên đầu trang">⬆</button>
       </div>
     </footer>
@@ -129,8 +131,8 @@
   <script src="/edureader/vendor/xlsx.full.min.js"></script>
 
   <!-- EduReader Core -->
-  <script src="/edureader/js/storage.js?v=20261230"></script>
-  <script src="/edureader/js/readers.js?v=20261230"></script>
-  <script src="/edureader/js/app.js?v=20261230"></script>
+  <script src="/edureader/js/storage.js?v=20261231"></script>
+  <script src="/edureader/js/readers.js?v=20261231"></script>
+  <script src="/edureader/js/app.js?v=20261231"></script>
 </body>
 </html>

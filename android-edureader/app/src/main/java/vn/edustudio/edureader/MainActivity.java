@@ -1,12 +1,17 @@
 package vn.edustudio.edureader;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -61,6 +66,20 @@ public class MainActivity extends AppCompatActivity {
         s.setDisplayZoomControls(false);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
+
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void printPage(final String jobName) {
+                runOnUiThread(() -> {
+                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                    if (pm != null) {
+                        String safeJob = (jobName == null || jobName.trim().isEmpty()) ? "EduReader_Document" : jobName.trim();
+                        PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(safeJob);
+                        pm.print(safeJob, adapter, new PrintAttributes.Builder().build());
+                    }
+                });
+            }
+        }, "AndroidBridge");
 
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/edureader/", new WebViewAssetLoader.AssetsPathHandler(this))

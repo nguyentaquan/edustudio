@@ -279,9 +279,12 @@ window.EduReaderEngines = (function () {
 
   async function renderDocx(buffer, stage, hooks) {
     stage.innerHTML = '';
+    const viewport = document.createElement('div');
+    viewport.className = 'docx-viewport';
     const shell = document.createElement('div');
     shell.className = 'docx-shell';
-    stage.appendChild(shell);
+    viewport.appendChild(shell);
+    stage.appendChild(viewport);
 
     const { modifiedBuffer, equations } = await extractOmmlEquations(buffer);
 
@@ -315,25 +318,59 @@ window.EduReaderEngines = (function () {
       }
     }
 
-    // Auto-fit wide Word pages nicely on mobile screen (Samsung A51 412px)
+    // Measure TRUE unscaled page/table width (fixes right-column table clipping on A51!)
     const sections = Array.from(shell.querySelectorAll('section.docx'));
     const total = Math.max(1, sections.length);
     hooks.setPageCount(total, 1);
 
+    let naturalW = 794;
+    sections.forEach((sec) => {
+      naturalW = Math.max(naturalW, sec.scrollWidth || 0, sec.offsetWidth || 0);
+    });
+    shell.querySelectorAll('table').forEach((tbl) => {
+      const tw = (tbl.scrollWidth || tbl.offsetWidth || 0) + 48;
+      if (tw > naturalW) naturalW = tw;
+    });
+
+    let isReflow = false;
+
     function applyFitAndZoom(z) {
+      if (isReflow) {
+        shell.classList.add('reflow-mode');
+        shell.style.transform = '';
+        shell.style.width = '100%';
+        shell.style.fontSize = Math.round(z * 100) + '%';
+        viewport.style.height = 'auto';
+        return;
+      }
+      shell.classList.remove('reflow-mode');
+      shell.style.fontSize = '';
       const avail = Math.max(280, stage.clientWidth - 16);
-      const naturalW = sections[0] ? sections[0].offsetWidth : 794;
-      const fitScale = naturalW > avail ? (avail / naturalW) : 1;
+      const fitScale = avail / naturalW;
       const finalScale = fitScale * z;
-      shell.style.transform = `scale(${finalScale})`;
       shell.style.width = naturalW + 'px';
-      shell.style.margin = finalScale < 1 ? '0' : '0 auto';
+      shell.style.transform = `scale(${finalScale})`;
+      // Measure natural height after unscaled width applied, then shrink outer viewport height accurately
+      const naturalH = shell.scrollHeight || 1120;
+      viewport.style.height = Math.ceil(naturalH * finalScale + 16) + 'px';
+      viewport.style.width = Math.max(avail, Math.ceil(naturalW * finalScale)) + 'px';
+      if (naturalW * finalScale < avail) {
+        viewport.style.margin = '0 auto';
+      } else {
+        viewport.style.margin = '0';
+      }
     }
+
     applyFitAndZoom(hooks.getZoom());
 
     return {
       type: 'docx',
       totalPages: total,
+      toggleReflow() {
+        isReflow = !isReflow;
+        applyFitAndZoom(hooks.getZoom());
+        return isReflow;
+      },
       goToPage(p) {
         const clamped = Math.max(1, Math.min(total, p));
         if (sections[clamped - 1]) {
