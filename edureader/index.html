@@ -11,7 +11,7 @@
   <link rel="manifest" href="/edureader/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/edureader/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/edureader/icons/icon-192.png" />
-  <link rel="stylesheet" href="/edureader/css/style.css?v=20261231" />
+  <link rel="stylesheet" href="/edureader/css/style.css?v=20261231b" />
 </head>
 <body data-theme="light">
   <div id="app" class="app-shell">
@@ -30,6 +30,8 @@
 
       <div class="topbar-actions">
         <button id="btnOpenFileTop" class="pill-btn primary" title="Mở tệp từ máy">📂 Mở tệp</button>
+        <button id="btnEditDoc" class="pill-btn edit-btn hidden" title="Bật/tắt chế độ sửa nhanh">✏️ Sửa</button>
+        <button id="btnSaveDoc" class="pill-btn save-btn hidden" title="Lưu tệp đã chỉnh sửa">💾 Lưu</button>
         <button id="btnPrintDoc" class="icon-btn hidden" title="In tài liệu / Lưu PDF" aria-label="In tài liệu">🖨️</button>
         <button id="btnToggleSearch" class="icon-btn hidden" title="Tìm kiếm trong tài liệu" aria-label="Tìm kiếm">🔍</button>
         <button id="btnTheme" class="icon-btn" title="Đổi nền đọc (Sáng / Giấy vàng / Tối)" aria-label="Đổi màu nền">☀️</button>
@@ -120,6 +122,28 @@
     <input id="fileInput" type="file" class="hidden"
       accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" />
 
+    <!-- EDIT BANNER -->
+    <div id="editBanner" class="edit-banner hidden">
+      <span id="editBannerText">✏️ Chế độ Sửa nhanh: Chạm vào đoạn văn bản hoặc ô bảng để chỉnh sửa.</span>
+      <button id="btnAddExcelRow" class="mini-pill hidden">+ Thêm dòng</button>
+    </div>
+
+    <!-- QUICK TEXT EDIT MODAL (for Word & PPTX Safe-XML Patch) -->
+    <div id="editModal" class="edit-modal hidden">
+      <div class="edit-modal-card">
+        <div class="edit-modal-head">
+          <strong id="editModalTitle">✏️ Sửa nhanh nội dung</strong>
+          <button id="btnEditModalClose" class="mini-btn">✕</button>
+        </div>
+        <textarea id="editModalInput" rows="5" placeholder="Nhập nội dung mới..."></textarea>
+        <div class="edit-modal-note">Giữ nguyên 100% khung bảng, lề trang, hình ảnh và công thức Toán gốc.</div>
+        <div class="edit-modal-actions">
+          <button id="btnEditModalCancel" class="big-btn outline">Hủy</button>
+          <button id="btnEditModalApply" class="big-btn primary">✓ Áp dụng</button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST -->
     <div id="toast" class="toast hidden"></div>
   </div>
@@ -131,8 +155,8 @@
   <script src="/edureader/vendor/xlsx.full.min.js"></script>
 
   <!-- EduReader Core -->
-  <script src="/edureader/js/storage.js?v=20261231"></script>
-  <script src="/edureader/js/readers.js?v=20261231"></script>
-  <script src="/edureader/js/app.js?v=20261231"></script>
+  <script src="/edureader/js/storage.js?v=20261231b"></script>
+  <script src="/edureader/js/readers.js?v=20261231b"></script>
+  <script src="/edureader/js/app.js?v=20261231b"></script>
 </body>
 </html>

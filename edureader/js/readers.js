@@ -333,6 +333,8 @@ window.EduReaderEngines = (function () {
     });
 
     let isReflow = false;
+    let editMode = false;
+    const docxPatches = []; // { oldText, newText } applied safely to original word/document.xml
 
     function applyFitAndZoom(z) {
       if (isReflow) {
@@ -365,11 +367,70 @@ window.EduReaderEngines = (function () {
 
     return {
       type: 'docx',
+      canEdit: true,
       totalPages: total,
       toggleReflow() {
         isReflow = !isReflow;
         applyFitAndZoom(hooks.getZoom());
         return isReflow;
+      },
+      setEditMode(on, onPickParagraph) {
+        editMode = on;
+        const targets = Array.from(shell.querySelectorAll('p, li'));
+        targets.forEach((p) => {
+          // Skip paragraphs containing OMML formulas or images to preserve 100% fidelity
+          if (p.querySelector('.omml-eq, img, table')) return;
+          const txt = (p.textContent || '').trim();
+          if (!txt) return;
+          if (on) {
+            p.classList.add('er-editable');
+            p._erClick = (ev) => {
+              ev.stopPropagation();
+              const curText = p.textContent || '';
+              onPickParagraph(curText, (newText) => {
+                if (newText !== curText) {
+                  docxPatches.push({ oldText: curText.trim(), newText: newText.trim() });
+                  p.textContent = newText;
+                  p.classList.add('er-edited');
+                  hooks.onDirty && hooks.onDirty();
+                }
+              });
+            };
+            p.addEventListener('click', p._erClick);
+          } else {
+            p.classList.remove('er-editable');
+            if (p._erClick) {
+              p.removeEventListener('click', p._erClick);
+              delete p._erClick;
+            }
+          }
+        });
+      },
+      async exportEditedBuffer() {
+        // Safe-XML Patch on ORIGINAL untouched buffer (keeps 100% tables, OMML, images, margins)
+        const zip = await window.JSZip.loadAsync(buffer);
+        const docXmlFile = zip.file('word/document.xml');
+        if (!docXmlFile) throw new Error('Không tìm thấy word/document.xml');
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(await docXmlFile.async('string'), 'application/xml');
+        const pNodes = Array.from(xmlDoc.getElementsByTagName('*')).filter((el) => el.localName === 'p');
+
+        for (const patch of docxPatches) {
+          for (const pNode of pNodes) {
+            const tNodes = Array.from(pNode.getElementsByTagName('*')).filter((el) => el.localName === 't');
+            if (!tNodes.length) continue;
+            const joined = tNodes.map((t) => t.textContent || '').join('').trim();
+            if (joined === patch.oldText) {
+              tNodes[0].textContent = patch.newText;
+              tNodes[0].setAttribute('xml:space', 'preserve');
+              for (let k = 1; k < tNodes.length; k++) tNodes[k].textContent = '';
+              break;
+            }
+          }
+        }
+        const serializer = new XMLSerializer();
+        zip.file('word/document.xml', serializer.serializeToString(xmlDoc));
+        return await zip.generateAsync({ type: 'arraybuffer' });
       },
       goToPage(p) {
         const clamped = Math.max(1, Math.min(total, p));
@@ -398,6 +459,8 @@ window.EduReaderEngines = (function () {
     hooks.setPageCount(names.length, 1);
 
     let activeIdx = 0;
+    let editMode = false;
+    const sheetDataCache = names.map((n) => window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }));
 
     function showSheet(idx) {
       activeIdx = Math.max(0, Math.min(names.length - 1, idx));
@@ -406,8 +469,7 @@ window.EduReaderEngines = (function () {
       });
       hooks.onCurrentPage(activeIdx + 1);
 
-      const ws = wb.Sheets[names[activeIdx]];
-      const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      const rows = sheetDataCache[activeIdx];
 
       stage.innerHTML = '';
       const wrap = document.createElement('div');
@@ -419,7 +481,7 @@ window.EduReaderEngines = (function () {
         return;
       }
 
-      const maxCols = Math.min(50, rows.reduce((m, r) => Math.max(m, r.length), 0));
+      const maxCols = Math.max(1, Math.min(50, rows.reduce((m, r) => Math.max(m, r.length), 0)));
       const maxRows = Math.min(rows.length, 2000);
 
       const table = document.createElement('table');
@@ -450,6 +512,18 @@ window.EduReaderEngines = (function () {
         for (let c = 0; c < maxCols; c++) {
           const td = document.createElement('td');
           td.textContent = row[c] !== undefined && row[c] !== null ? String(row[c]) : '';
+          td.dataset.r = String(r);
+          td.dataset.c = String(c);
+          if (editMode) td.contentEditable = 'true';
+          td.addEventListener('input', () => {
+            const rr = Number(td.dataset.r);
+            const cc = Number(td.dataset.c);
+            while (rows.length <= rr) rows.push([]);
+            const raw = td.textContent || '';
+            const num = Number(raw.replace(',', '.'));
+            rows[rr][cc] = (raw.trim() !== '' && !isNaN(num) && /^-?\d+([.,]\d+)?$/.test(raw.trim())) ? num : raw;
+            hooks.onDirty && hooks.onDirty();
+          });
           tr.appendChild(td);
         }
         tbody.appendChild(tr);
@@ -477,7 +551,30 @@ window.EduReaderEngines = (function () {
 
     return {
       type: 'excel',
+      canEdit: true,
       totalPages: names.length,
+      setEditMode(on) {
+        editMode = on;
+        stage.querySelectorAll('.excel-table tbody td:not(.excel-row-num)').forEach((td) => {
+          td.contentEditable = on ? 'true' : 'false';
+        });
+      },
+      addRow() {
+        const rows = sheetDataCache[activeIdx];
+        const cols = Math.max(1, rows.reduce((m, r) => Math.max(m, r.length), 0));
+        rows.push(new Array(cols).fill(''));
+        showSheet(activeIdx);
+        hooks.onDirty && hooks.onDirty();
+      },
+      async exportEditedBuffer() {
+        const outWb = window.XLSX.utils.book_new();
+        names.forEach((name, idx) => {
+          const ws = window.XLSX.utils.aoa_to_sheet(sheetDataCache[idx]);
+          window.XLSX.utils.book_append_sheet(outWb, ws, name);
+        });
+        const outArr = window.XLSX.write(outWb, { bookType: 'xlsx', type: 'array' });
+        return outArr;
+      },
       goToPage(p) { showSheet(p - 1); },
       onZoom(z) { applyZoom(z); },
       destroy() {
@@ -531,6 +628,7 @@ window.EduReaderEngines = (function () {
 
     const blobUrls = [];
     const slideEls = [];
+    const pptxPatches = []; // { slidePath, oldText, newText }
 
     for (let i = 0; i < slidePaths.length; i++) {
       const sPath = slidePaths[i];
@@ -551,6 +649,7 @@ window.EduReaderEngines = (function () {
 
       const card = document.createElement('article');
       card.className = 'pptx-slide';
+      card.dataset.slidePath = sPath;
       card.innerHTML = `<div class="pptx-slide-head"><span>TRANG TRÌNH CHIẾU ${i + 1} / ${total}</span><span>PPTX</span></div>`;
 
       // Extract paragraphs grouped by shape
@@ -629,7 +728,67 @@ window.EduReaderEngines = (function () {
 
     return {
       type: 'pptx',
+      canEdit: true,
       totalPages: total,
+      setEditMode(on, onPickParagraph) {
+        slideEls.forEach((card) => {
+          const sPath = card.dataset.slidePath;
+          const els = Array.from(card.querySelectorAll('h3, p, td'));
+          els.forEach((node) => {
+            if (on) {
+              node.classList.add('er-editable');
+              node._erClick = (ev) => {
+                ev.stopPropagation();
+                const curText = node.textContent || '';
+                onPickParagraph(curText, (newText) => {
+                  if (newText !== curText) {
+                    pptxPatches.push({ slidePath: sPath, oldText: curText.trim(), newText: newText.trim() });
+                    node.textContent = newText;
+                    node.classList.add('er-edited');
+                    hooks.onDirty && hooks.onDirty();
+                  }
+                });
+              };
+              node.addEventListener('click', node._erClick);
+            } else {
+              node.classList.remove('er-editable');
+              if (node._erClick) {
+                node.removeEventListener('click', node._erClick);
+                delete node._erClick;
+              }
+            }
+          });
+        });
+      },
+      async exportEditedBuffer() {
+        const outZip = await window.JSZip.loadAsync(buffer);
+        const bySlide = {};
+        for (const p of pptxPatches) {
+          if (!bySlide[p.slidePath]) bySlide[p.slidePath] = [];
+          bySlide[p.slidePath].push(p);
+        }
+        const ser = new XMLSerializer();
+        for (const [sPath, list] of Object.entries(bySlide)) {
+          const sf = outZip.file(sPath);
+          if (!sf) continue;
+          const xdoc = parser.parseFromString(await sf.async('string'), 'application/xml');
+          const paras = Array.from(xdoc.getElementsByTagName('*')).filter((el) => el.localName === 'p');
+          for (const patch of list) {
+            for (const pNode of paras) {
+              const tNodes = Array.from(pNode.getElementsByTagName('*')).filter((el) => el.localName === 't');
+              if (!tNodes.length) continue;
+              const joined = tNodes.map((t) => t.textContent || '').join('').trim();
+              if (joined === patch.oldText) {
+                tNodes[0].textContent = patch.newText;
+                for (let k = 1; k < tNodes.length; k++) tNodes[k].textContent = '';
+                break;
+              }
+            }
+          }
+          outZip.file(sPath, ser.serializeToString(xdoc));
+        }
+        return await outZip.generateAsync({ type: 'arraybuffer' });
+      },
       goToPage(p) {
         const clamped = Math.max(1, Math.min(total, p));
         if (slideEls[clamped - 1]) {
@@ -659,7 +818,19 @@ window.EduReaderEngines = (function () {
 
     return {
       type: 'text',
+      canEdit: true,
       totalPages: 1,
+      setEditMode(on) {
+        pre.contentEditable = on ? 'true' : 'false';
+        pre.style.outline = on ? '2px dashed #2563eb' : 'none';
+        if (on && !pre._erInput) {
+          pre._erInput = () => hooks.onDirty && hooks.onDirty();
+          pre.addEventListener('input', pre._erInput);
+        }
+      },
+      async exportEditedBuffer() {
+        return new TextEncoder().encode(pre.textContent || '').buffer;
+      },
       goToPage() {},
       onZoom(z) { pre.style.fontSize = (0.88 * z).toFixed(3) + 'rem'; },
       destroy() {}

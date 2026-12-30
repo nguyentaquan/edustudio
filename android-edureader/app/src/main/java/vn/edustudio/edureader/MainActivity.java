@@ -1,14 +1,18 @@
 package vn.edustudio.edureader;
 
 import android.annotation.SuppressLint;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -29,7 +33,10 @@ import androidx.webkit.WebViewAssetLoader;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
@@ -78,6 +85,41 @@ public class MainActivity extends AppCompatActivity {
                         pm.print(safeJob, adapter, new PrintAttributes.Builder().build());
                     }
                 });
+            }
+
+            @JavascriptInterface
+            public void saveFileBase64(final String fileName, final String mimeType, final String base64Data) {
+                new Thread(() -> {
+                    try {
+                        byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                        String safeName = (fileName == null || fileName.trim().isEmpty()) ? "EduReader_Edited.docx" : fileName.trim();
+                        String mime = (mimeType == null || mimeType.trim().isEmpty()) ? "application/octet-stream" : mimeType;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            ContentValues values = new ContentValues();
+                            values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                            values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/EduReader");
+                            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                            if (uri == null) throw new Exception("MediaStore insert returned null");
+                            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                if (os == null) throw new Exception("Cannot open output stream");
+                                os.write(bytes);
+                            }
+                        } else {
+                            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "EduReader");
+                            if (!dir.exists()) dir.mkdirs();
+                            File outFile = new File(dir, safeName);
+                            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                fos.write(bytes);
+                            }
+                        }
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                                "Đã lưu vào Tải xuống/EduReader: " + safeName, Toast.LENGTH_LONG).show());
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                                "Lỗi lưu tệp: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                }).start();
             }
         }, "AndroidBridge");
 

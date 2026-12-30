@@ -12,9 +12,19 @@
     btnOpenFileTop: $('btnOpenFileTop'),
     btnOpenFileHero: $('btnOpenFileHero'),
     btnInstallPwa: $('btnInstallPwa'),
+    btnEditDoc: $('btnEditDoc'),
+    btnSaveDoc: $('btnSaveDoc'),
     btnPrintDoc: $('btnPrintDoc'),
     btnToggleSearch: $('btnToggleSearch'),
     btnDocxMode: $('btnDocxMode'),
+    editBanner: $('editBanner'),
+    editBannerText: $('editBannerText'),
+    btnAddExcelRow: $('btnAddExcelRow'),
+    editModal: $('editModal'),
+    editModalInput: $('editModalInput'),
+    btnEditModalClose: $('btnEditModalClose'),
+    btnEditModalCancel: $('btnEditModalCancel'),
+    btnEditModalApply: $('btnEditModalApply'),
     btnTheme: $('btnTheme'),
     searchBar: $('searchBar'),
     searchInput: $('searchInput'),
@@ -48,6 +58,11 @@
   };
 
   let activeReader = null;
+  let activeFileName = '';
+  let activeExt = '';
+  let isEditMode = false;
+  let isDirty = false;
+  let modalApplyCb = null;
   let currentZoom = 1.0;
   let currentPage = 1;
   let totalPages = 1;
@@ -166,9 +181,15 @@
     el.readerView.classList.add('hidden');
     el.readerBar.classList.add('hidden');
     el.btnHome.classList.add('hidden');
+    el.btnEditDoc.classList.add('hidden');
+    el.btnSaveDoc.classList.add('hidden');
+    el.editBanner.classList.add('hidden');
+    el.btnAddExcelRow.classList.add('hidden');
     el.btnPrintDoc.classList.add('hidden');
     el.btnToggleSearch.classList.add('hidden');
     el.btnDocxMode.classList.add('hidden');
+    isEditMode = false;
+    isDirty = false;
     el.homeView.classList.remove('hidden');
     el.headerTitle.textContent = 'EduReader';
     el.headerSub.textContent = 'PDF • Word • Excel • PowerPoint • 0 Quảng cáo';
@@ -198,7 +219,16 @@
     }
     closeSearch();
     currentZoom = 1.0;
+    isEditMode = false;
+    isDirty = false;
+    activeFileName = fileName;
+    activeExt = ext;
     el.zoomLabel.textContent = '100%';
+    el.editBanner.classList.add('hidden');
+    el.btnAddExcelRow.classList.add('hidden');
+    el.btnSaveDoc.classList.add('hidden');
+    el.btnEditDoc.classList.remove('active');
+    el.btnEditDoc.textContent = '✏️ Sửa';
 
     el.homeView.classList.add('hidden');
     el.readerView.classList.remove('hidden');
@@ -208,6 +238,7 @@
     el.btnToggleSearch.classList.remove('hidden');
     el.btnDocxMode.classList.toggle('hidden', ext !== 'docx');
     el.btnDocxMode.textContent = '📱 Gọn';
+    el.btnEditDoc.classList.toggle('hidden', ext === 'pdf');
     el.headerTitle.textContent = fileName;
     el.headerSub.textContent = `${ext.toUpperCase()} • ${formatBytes(buffer.byteLength)} • Ngoại tuyến`;
     el.loadingBox.classList.remove('hidden');
@@ -227,7 +258,11 @@
         el.pageInput.value = String(p);
       },
       getCurrentPage() { return currentPage; },
-      getZoom() { return currentZoom; }
+      getZoom() { return currentZoom; },
+      onDirty() {
+        isDirty = true;
+        el.btnSaveDoc.classList.remove('hidden');
+      }
     };
 
     try {
@@ -330,6 +365,110 @@
       window.AndroidBridge.printPage(title);
     } else {
       window.print();
+    }
+  });
+
+  /* =========================================================
+   * SAFE EDIT & EXPORT (Word, Excel, PPTX, Text)
+   * ========================================================= */
+  function openEditModal(curText, onApply) {
+    modalApplyCb = onApply;
+    el.editModalInput.value = curText;
+    el.editModal.classList.remove('hidden');
+    setTimeout(() => el.editModalInput.focus(), 50);
+  }
+
+  function closeEditModal() {
+    el.editModal.classList.add('hidden');
+    modalApplyCb = null;
+  }
+
+  el.btnEditModalClose.addEventListener('click', closeEditModal);
+  el.btnEditModalCancel.addEventListener('click', closeEditModal);
+  el.btnEditModalApply.addEventListener('click', () => {
+    if (modalApplyCb) modalApplyCb(el.editModalInput.value);
+    closeEditModal();
+  });
+
+  el.btnEditDoc.addEventListener('click', () => {
+    if (!activeReader || !activeReader.canEdit) {
+      showToast('Định dạng này chỉ hỗ trợ xem/in.');
+      return;
+    }
+    isEditMode = !isEditMode;
+    el.btnEditDoc.classList.toggle('active', isEditMode);
+    el.btnEditDoc.textContent = isEditMode ? '✓ Xong' : '✏️ Sửa';
+    el.editBanner.classList.toggle('hidden', !isEditMode);
+    el.btnAddExcelRow.classList.toggle('hidden', !(isEditMode && activeReader.type === 'excel'));
+    if (activeReader.type === 'excel') {
+      el.editBannerText.textContent = '✏️ Chạm trực tiếp vào ô để sửa số liệu/chữ, xong bấm 💾 Lưu.';
+    } else if (activeReader.type === 'text') {
+      el.editBannerText.textContent = '✏️ Gõ sửa trực tiếp văn bản bên dưới, xong bấm 💾 Lưu.';
+    } else {
+      el.editBannerText.textContent = '✏️ Chạm vào đoạn văn bản/ô bảng muốn sửa (giữ nguyên 100% khung bảng & công thức Toán).';
+    }
+    activeReader.setEditMode(isEditMode, openEditModal);
+  });
+
+  el.btnAddExcelRow.addEventListener('click', () => {
+    if (activeReader && activeReader.addRow) {
+      activeReader.addRow();
+      showToast('Đã thêm 1 dòng mới vào cuối bảng.');
+    }
+  });
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function mimeForExt(ext) {
+    if (ext === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (ext === 'xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (ext === 'pptx') return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    return 'text/plain';
+  }
+
+  el.btnSaveDoc.addEventListener('click', async () => {
+    if (!activeReader || !activeReader.exportEditedBuffer) return;
+    try {
+      el.loadingBox.classList.remove('hidden');
+      el.loadingText.textContent = 'Đang xuất tệp đã chỉnh sửa...';
+      const outBuf = await activeReader.exportEditedBuffer();
+      const outExt = (activeExt === 'xls' || activeExt === 'csv') ? 'xlsx' : activeExt;
+      const baseName = activeFileName.replace(/\.[^.]+$/, '');
+      const outName = `${baseName}_da_sua.${outExt}`;
+      const mime = mimeForExt(outExt);
+
+      // Update local recent storage too
+      window.EduReaderStorage.saveRecent(outName, outExt, outBuf, currentPage);
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveFileBase64 === 'function') {
+        const b64 = arrayBufferToBase64(outBuf);
+        window.AndroidBridge.saveFileBase64(outName, mime, b64);
+      } else {
+        const blob = new Blob([outBuf], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast(`Đã lưu tệp: ${outName}`, 3200);
+      }
+      isDirty = false;
+    } catch (err) {
+      console.error('Save error:', err);
+      showToast('Lỗi khi xuất tệp: ' + (err.message || err), 3500);
+    } finally {
+      el.loadingBox.classList.add('hidden');
     }
   });
 
