@@ -191,7 +191,7 @@
     isEditMode = false;
     isDirty = false;
     el.homeView.classList.remove('hidden');
-    el.headerTitle.textContent = 'EduReader';
+    el.headerTitle.textContent = 'EduReader v1.1.1';
     el.headerSub.textContent = 'PDF • Word • Excel • PowerPoint • 0 Quảng cáo';
     refreshRecent();
   }
@@ -609,12 +609,26 @@
     el.btnInstallPwa.classList.add('hidden');
   });
 
+  const isNativeApk = !!(window.AndroidBridge || location.hostname === 'appassets.androidplatform.net');
+
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/edureader/sw.js', { scope: '/edureader' })
-      .then(() => {
-        el.offlineStatus.textContent = '🟢 Đã kích hoạt chế độ Offline 100% — Đọc được cả khi tắt mạng';
-      })
-      .catch(() => {});
+    if (isNativeApk) {
+      // Inside Android APK: assets are already 100% bundled offline.
+      // Unregister any old SW & clear caches so APK updates ALWAYS show immediately!
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      });
+      if ('caches' in window) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+      el.offlineStatus.textContent = '🟢 Ứng dụng Android Offline 100% (v1.1.1)';
+    } else {
+      navigator.serviceWorker.register('/edureader/sw.js', { scope: '/edureader' })
+        .then(() => {
+          el.offlineStatus.textContent = '🟢 Đã kích hoạt chế độ Offline 100% — Đọc được cả khi tắt mạng (v1.1.1)';
+        })
+        .catch(() => {});
+    }
   }
 
   // PWA File Handling API (Desktop & Android Chrome)

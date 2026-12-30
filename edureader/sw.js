@@ -1,10 +1,10 @@
-const CACHE_NAME = 'edureader-v1.1.0';
+const CACHE_NAME = 'edureader-v1.1.1';
 const ASSETS = [
   '/edureader',
-  '/edureader/css/style.css?v=20261231b',
-  '/edureader/js/storage.js?v=20261231b',
-  '/edureader/js/readers.js?v=20261231b',
-  '/edureader/js/app.js?v=20261231b',
+  '/edureader/css/style.css?v=20261231c',
+  '/edureader/js/storage.js?v=20261231c',
+  '/edureader/js/readers.js?v=20261231c',
+  '/edureader/js/app.js?v=20261231c',
   '/edureader/vendor/pdf.min.js',
   '/edureader/vendor/pdf.worker.min.js',
   '/edureader/vendor/jszip.min.js',
