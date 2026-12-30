@@ -11,7 +11,7 @@
   <link rel="manifest" href="/edureader/manifest.webmanifest" />
   <link rel="icon" type="image/png" href="/edureader/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/edureader/icons/icon-192.png" />
-  <link rel="stylesheet" href="/edureader/css/style.css?v=20261231c" />
+  <link rel="stylesheet" href="/edureader/css/style.css?v=20261231d" />
 </head>
 <body data-theme="light">
   <div id="app" class="app-shell">
@@ -22,14 +22,14 @@
         <div class="brand" id="brandBox">
           <span class="brand-logo">📖</span>
           <div class="brand-text">
-            <div class="brand-title" id="headerTitle">EduReader v1.1.1</div>
-            <div class="brand-sub" id="headerSub">PDF • Word • Excel • PowerPoint • 0 Quảng cáo</div>
+            <div class="brand-title" id="headerTitle">EduReader v1.2.0</div>
+            <div class="brand-sub" id="headerSub">PDF • Word • Excel • PowerPoint</div>
           </div>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <button id="btnOpenFileTop" class="pill-btn primary" title="Mở tệp từ máy">📂 Mở tệp</button>
+        <button id="btnTabsToggle" class="pill-btn primary" title="Mở thêm hoặc chuyển đổi giữa nhiều tệp">📑 Tệp (0)</button>
         <button id="btnEditDoc" class="pill-btn edit-btn hidden" title="Bật/tắt chế độ sửa nhanh">✏️ Sửa</button>
         <button id="btnSaveDoc" class="pill-btn save-btn hidden" title="Lưu tệp đã chỉnh sửa">💾 Lưu</button>
         <button id="btnPrintDoc" class="icon-btn hidden" title="In tài liệu / Lưu PDF" aria-label="In tài liệu">🖨️</button>
@@ -37,6 +37,15 @@
         <button id="btnTheme" class="icon-btn" title="Đổi nền đọc (Sáng / Giấy vàng / Tối)" aria-label="Đổi màu nền">☀️</button>
       </div>
     </header>
+
+    <!-- MULTI-FILE TABS BAR (Open / Switch / Close multiple files) -->
+    <div id="docTabsBar" class="doc-tabs-bar hidden">
+      <div id="docTabsList" class="doc-tabs-list"></div>
+      <div class="doc-tabs-actions">
+        <button id="btnAddMoreTab" class="tab-action-btn add" title="Mở thêm tệp mới">+ Mở thêm</button>
+        <button id="btnCloseAllTabs" class="tab-action-btn close-all" title="Đóng tất cả các tệp đang mở">✕ Đóng hết</button>
+      </div>
+    </div>
 
     <!-- SEARCH BAR (collapsible) -->
     <div id="searchBar" class="search-bar hidden">
@@ -59,7 +68,10 @@
             <span class="fmt-badge pptx">PPTX</span>
           </div>
           <h1>Đọc tài liệu Office &amp; PDF siêu nhẹ</h1>
-          <p>100% xử lý ngoại tuyến trên máy của bạn • Không quảng cáo • Không giới hạn dùng thử • Hỗ trợ công thức Toán Word.</p>
+          <div class="hero-meta-lines">
+            <div class="hero-author">Tác giả: <b>Nguyễn Tá Quan</b> — Trường THCS Bán trú Canh Thuận</div>
+            <div class="hero-tagline">Không quảng cáo • Miễn phí vĩnh viễn • Hỗ trợ công thức Toán Word</div>
+          </div>
           <div class="hero-actions">
             <button id="btnOpenFileHero" class="big-btn primary">📂 Chọn tệp từ điện thoại / máy tính</button>
             <button id="btnInstallPwa" class="big-btn outline hidden">📲 Cài ra màn hình chính</button>
@@ -118,14 +130,18 @@
       </div>
     </footer>
 
-    <!-- HIDDEN FILE INPUT -->
-    <input id="fileInput" type="file" class="hidden"
+    <!-- HIDDEN FILE INPUT (supports selecting multiple files at once) -->
+    <input id="fileInput" type="file" multiple class="hidden"
       accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" />
 
     <!-- EDIT BANNER -->
     <div id="editBanner" class="edit-banner hidden">
       <span id="editBannerText">✏️ Chế độ Sửa nhanh: Chạm vào đoạn văn bản hoặc ô bảng để chỉnh sửa.</span>
-      <button id="btnAddExcelRow" class="mini-pill hidden">+ Thêm dòng</button>
+      <div class="edit-banner-btns">
+        <button id="btnQuickCopy" class="mini-pill blue" title="Sao chép văn bản đang chọn">📋 Copy</button>
+        <button id="btnQuickPaste" class="mini-pill purple" title="Dán vào ô đang chọn">📌 Paste</button>
+        <button id="btnAddExcelRow" class="mini-pill hidden">+ Dòng</button>
+      </div>
     </div>
 
     <!-- QUICK TEXT EDIT MODAL (for Word & PPTX Safe-XML Patch) -->
@@ -133,7 +149,11 @@
       <div class="edit-modal-card">
         <div class="edit-modal-head">
           <strong id="editModalTitle">✏️ Sửa nhanh nội dung</strong>
-          <button id="btnEditModalClose" class="mini-btn">✕</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button id="btnModalCopy" class="mini-pill blue" title="Sao chép toàn bộ đoạn này">📋 Copy</button>
+            <button id="btnModalPaste" class="mini-pill purple" title="Dán từ bộ nhớ tạm">📌 Paste</button>
+            <button id="btnEditModalClose" class="mini-btn">✕</button>
+          </div>
         </div>
         <textarea id="editModalInput" rows="5" placeholder="Nhập nội dung mới..."></textarea>
         <div class="edit-modal-note">Giữ nguyên 100% khung bảng, lề trang, hình ảnh và công thức Toán gốc.</div>
@@ -155,8 +175,8 @@
   <script src="/edureader/vendor/xlsx.full.min.js"></script>
 
   <!-- EduReader Core -->
-  <script src="/edureader/js/storage.js?v=20261231c"></script>
-  <script src="/edureader/js/readers.js?v=20261231c"></script>
-  <script src="/edureader/js/app.js?v=20261231c"></script>
+  <script src="/edureader/js/storage.js?v=20261231d"></script>
+  <script src="/edureader/js/readers.js?v=20261231d"></script>
+  <script src="/edureader/js/app.js?v=20261231d"></script>
 </body>
 </html>

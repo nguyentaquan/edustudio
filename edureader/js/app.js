@@ -9,7 +9,11 @@
     btnHome: $('btnHome'),
     headerTitle: $('headerTitle'),
     headerSub: $('headerSub'),
-    btnOpenFileTop: $('btnOpenFileTop'),
+    btnTabsToggle: $('btnTabsToggle'),
+    docTabsBar: $('docTabsBar'),
+    docTabsList: $('docTabsList'),
+    btnAddMoreTab: $('btnAddMoreTab'),
+    btnCloseAllTabs: $('btnCloseAllTabs'),
     btnOpenFileHero: $('btnOpenFileHero'),
     btnInstallPwa: $('btnInstallPwa'),
     btnEditDoc: $('btnEditDoc'),
@@ -19,9 +23,13 @@
     btnDocxMode: $('btnDocxMode'),
     editBanner: $('editBanner'),
     editBannerText: $('editBannerText'),
+    btnQuickCopy: $('btnQuickCopy'),
+    btnQuickPaste: $('btnQuickPaste'),
     btnAddExcelRow: $('btnAddExcelRow'),
     editModal: $('editModal'),
     editModalInput: $('editModalInput'),
+    btnModalCopy: $('btnModalCopy'),
+    btnModalPaste: $('btnModalPaste'),
     btnEditModalClose: $('btnEditModalClose'),
     btnEditModalCancel: $('btnEditModalCancel'),
     btnEditModalApply: $('btnEditModalApply'),
@@ -63,6 +71,9 @@
   let isEditMode = false;
   let isDirty = false;
   let modalApplyCb = null;
+  let lastFocusedEditable = null;
+  let openTabs = []; // [{ id, name, ext, buffer }]
+  let activeTabId = null;
   let currentZoom = 1.0;
   let currentPage = 1;
   let totalPages = 1;
@@ -191,17 +202,85 @@
     isEditMode = false;
     isDirty = false;
     el.homeView.classList.remove('hidden');
-    el.headerTitle.textContent = 'EduReader v1.1.1';
-    el.headerSub.textContent = 'PDF • Word • Excel • PowerPoint • 0 Quảng cáo';
+    el.headerTitle.textContent = 'EduReader v1.2.0';
+    el.headerSub.textContent = 'PDF • Word • Excel • PowerPoint';
+    activeTabId = null;
+    renderDocTabs();
     refreshRecent();
   }
 
   el.btnHome.addEventListener('click', showHome);
 
   /* =========================================================
+   * MULTI-FILE TAB MANAGER (Open / Switch / Close multiple files)
+   * ========================================================= */
+  function renderDocTabs() {
+    el.btnTabsToggle.textContent = `📑 Tệp (${openTabs.length})`;
+    el.docTabsList.innerHTML = '';
+    if (!openTabs.length) {
+      el.docTabsBar.classList.add('hidden');
+      return;
+    }
+    for (const tab of openTabs) {
+      const chip = document.createElement('div');
+      chip.className = 'doc-tab-item' + (tab.id === activeTabId ? ' active' : '');
+      chip.innerHTML = `<span class="doc-tab-name"></span><button class="doc-tab-close" title="Đóng tệp này">✕</button>`;
+      chip.querySelector('.doc-tab-name').textContent = tab.name;
+      chip.addEventListener('click', (ev) => {
+        if (ev.target.closest('.doc-tab-close')) return;
+        if (tab.id !== activeTabId) {
+          activeTabId = tab.id;
+          openBuffer(tab.name, tab.buffer, false, tab.id);
+        } else if (el.readerView.classList.contains('hidden')) {
+          openBuffer(tab.name, tab.buffer, false, tab.id);
+        }
+      });
+      chip.querySelector('.doc-tab-close').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeTab(tab.id);
+      });
+      el.docTabsList.appendChild(chip);
+    }
+  }
+
+  function closeTab(tabId) {
+    const idx = openTabs.findIndex((t) => t.id === tabId);
+    if (idx === -1) return;
+    openTabs.splice(idx, 1);
+    if (activeTabId === tabId) {
+      if (openTabs.length) {
+        const next = openTabs[Math.max(0, idx - 1)];
+        activeTabId = next.id;
+        openBuffer(next.name, next.buffer, false, next.id);
+      } else {
+        showHome();
+      }
+    } else {
+      renderDocTabs();
+    }
+  }
+
+  el.btnTabsToggle.addEventListener('click', () => {
+    if (!openTabs.length) {
+      el.fileInput.click();
+      return;
+    }
+    el.docTabsBar.classList.toggle('hidden');
+  });
+
+  el.btnAddMoreTab.addEventListener('click', () => el.fileInput.click());
+
+  el.btnCloseAllTabs.addEventListener('click', () => {
+    openTabs = [];
+    activeTabId = null;
+    showHome();
+    showToast('Đã đóng tất cả các tệp đang mở.');
+  });
+
+  /* =========================================================
    * OPEN FILE PIPELINE
    * ========================================================= */
-  async function openBuffer(fileName, buffer, shouldSave = true) {
+  async function openBuffer(fileName, buffer, shouldSave = true, existingTabId = null) {
     const ext = getExt(fileName);
     const supported = ['pdf', 'docx', 'xlsx', 'xls', 'csv', 'pptx', 'txt', 'md', 'json'];
     if (!supported.includes(ext)) {
@@ -212,6 +291,17 @@
       showToast(`Chưa hỗ trợ định dạng .${ext || '?'} — hãy chọn PDF, DOCX, XLSX, XLS hoặc PPTX.`, 3500);
       return;
     }
+
+    // Register or reuse multi-file tab
+    const tabId = existingTabId || `${fileName}__${buffer.byteLength}`;
+    let tab = openTabs.find((t) => t.id === tabId);
+    if (!tab) {
+      tab = { id: tabId, name: fileName, ext, buffer: buffer.slice(0) };
+      openTabs.push(tab);
+    }
+    activeTabId = tab.id;
+    renderDocTabs();
+    el.docTabsBar.classList.remove('hidden');
 
     if (activeReader) {
       try { activeReader.destroy(); } catch (_) {}
@@ -299,11 +389,10 @@
     reader.readAsArrayBuffer(file);
   }
 
-  el.btnOpenFileTop.addEventListener('click', () => el.fileInput.click());
   el.btnOpenFileHero.addEventListener('click', () => el.fileInput.click());
   el.fileInput.addEventListener('change', (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (f) handleFileObject(f);
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    files.forEach((f) => handleFileObject(f));
     el.fileInput.value = '';
   });
 
@@ -366,6 +455,106 @@
     } else {
       window.print();
     }
+  });
+
+  /* =========================================================
+   * COPY / PASTE CLIPBOARD (Works on Web + Android WebView APK)
+   * ========================================================= */
+  async function copyToClipboard(text) {
+    const val = String(text || '');
+    if (!val) {
+      showToast('Chưa có nội dung để sao chép.');
+      return;
+    }
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.copyText === 'function') {
+        window.AndroidBridge.copyText(val);
+        showToast('📋 Đã sao chép vào bộ nhớ tạm!', 1600);
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(val);
+        showToast('📋 Đã sao chép vào bộ nhớ tạm!', 1600);
+        return;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('📋 Đã sao chép!', 1600);
+    } catch (_) {
+      showToast('Không thể sao chép tự động trên thiết bị này.');
+    }
+  }
+
+  async function readFromClipboard() {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.pasteText === 'function') {
+        return window.AndroidBridge.pasteText() || '';
+      }
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        return await navigator.clipboard.readText();
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  // Track last focused contenteditable cell (for Excel/Text Copy & Paste buttons)
+  el.docStage.addEventListener('focusin', (e) => {
+    if (e.target && e.target.isContentEditable) {
+      lastFocusedEditable = e.target;
+    }
+  });
+
+  el.btnQuickCopy.addEventListener('click', () => {
+    const sel = window.getSelection ? window.getSelection().toString() : '';
+    const txt = sel || (lastFocusedEditable ? lastFocusedEditable.textContent : '');
+    copyToClipboard(txt);
+  });
+
+  el.btnQuickPaste.addEventListener('click', async () => {
+    const clip = await readFromClipboard();
+    if (!clip) {
+      showToast('Bộ nhớ tạm đang trống.');
+      return;
+    }
+    if (lastFocusedEditable && lastFocusedEditable.isContentEditable) {
+      lastFocusedEditable.focus();
+      if (!document.execCommand('insertText', false, clip)) {
+        lastFocusedEditable.textContent = (lastFocusedEditable.textContent || '') + clip;
+      }
+      lastFocusedEditable.dispatchEvent(new Event('input', { bubbles: true }));
+      showToast('📌 Đã dán nội dung!', 1500);
+    } else {
+      showToast('Hãy chạm vào ô cần dán trước rồi bấm Paste.');
+    }
+  });
+
+  el.btnModalCopy.addEventListener('click', () => {
+    const ta = el.editModalInput;
+    const sel = ta.value.substring(ta.selectionStart, ta.selectionEnd);
+    copyToClipboard(sel || ta.value);
+  });
+
+  el.btnModalPaste.addEventListener('click', async () => {
+    const clip = await readFromClipboard();
+    if (!clip) {
+      showToast('Bộ nhớ tạm đang trống.');
+      return;
+    }
+    const ta = el.editModalInput;
+    const start = ta.selectionStart || 0;
+    const end = ta.selectionEnd || 0;
+    ta.value = ta.value.slice(0, start) + clip + ta.value.slice(end);
+    ta.selectionStart = ta.selectionEnd = start + clip.length;
+    ta.focus();
+    showToast('📌 Đã dán!', 1400);
   });
 
   /* =========================================================
@@ -621,11 +810,11 @@
       if ('caches' in window) {
         caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
       }
-      el.offlineStatus.textContent = '🟢 Ứng dụng Android Offline 100% (v1.1.1)';
+      el.offlineStatus.textContent = '🟢 Ứng dụng Android Offline 100% (v1.2.0)';
     } else {
       navigator.serviceWorker.register('/edureader/sw.js', { scope: '/edureader' })
         .then(() => {
-          el.offlineStatus.textContent = '🟢 Đã kích hoạt chế độ Offline 100% — Đọc được cả khi tắt mạng (v1.1.1)';
+          el.offlineStatus.textContent = '🟢 Đã kích hoạt chế độ Offline 100% — Đọc được cả khi tắt mạng (v1.2.0)';
         })
         .catch(() => {});
     }

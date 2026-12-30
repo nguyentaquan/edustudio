@@ -40,11 +40,11 @@ jobs:
 
       - name: Rename and upload EduReader APK
         run: |
-          cp android-edureader/app/build/outputs/apk/debug/app-debug.apk EduReader-v1.1.1.apk
+          cp android-edureader/app/build/outputs/apk/debug/app-debug.apk EduReader-v1.2.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: EduReader-Android-APK-v1.1.1
-          path: EduReader-v1.1.1.apk
+          name: EduReader-Android-APK-v1.2.0
+          path: EduReader-v1.2.0.apk
           retention-days: 90

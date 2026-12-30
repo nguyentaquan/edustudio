@@ -1,6 +1,8 @@
 package vn.edustudio.edureader;
 
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -49,8 +51,16 @@ public class MainActivity extends AppCompatActivity {
                 if (filePathCallback == null) return;
                 Uri[] uris = null;
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    Uri data = result.getData().getData();
-                    if (data != null) uris = new Uri[]{data};
+                    ClipData clip = result.getData().getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        uris = new Uri[clip.getItemCount()];
+                        for (int i = 0; i < clip.getItemCount(); i++) {
+                            uris[i] = clip.getItemAt(i).getUri();
+                        }
+                    } else {
+                        Uri data = result.getData().getData();
+                        if (data != null) uris = new Uri[]{data};
+                    }
                 }
                 filePathCallback.onReceiveValue(uris);
                 filePathCallback = null;
@@ -87,6 +97,28 @@ public class MainActivity extends AppCompatActivity {
                         pm.print(safeJob, adapter, new PrintAttributes.Builder().build());
                     }
                 });
+            }
+
+            @JavascriptInterface
+            public void copyText(final String text) {
+                runOnUiThread(() -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null && text != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("EduReader", text));
+                    }
+                });
+            }
+
+            @JavascriptInterface
+            public String pasteText() {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                        CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this);
+                        return cs != null ? cs.toString() : "";
+                    }
+                } catch (Exception ignored) {}
+                return "";
             }
 
             @JavascriptInterface
@@ -153,6 +185,7 @@ public class MainActivity extends AppCompatActivity {
                 filePathCallback = callback;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 intent.setType("*/*");
                 String[] mimes = {
                         "application/pdf",
